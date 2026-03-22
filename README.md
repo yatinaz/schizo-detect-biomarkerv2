@@ -306,7 +306,7 @@ If you use this system in your research, please cite:
 ```bibtex
 @software{fmri_biomarker_2026,
   title={Multi-Disease fMRI Biomarker Detection System},
-  author={Your Name},
+  author={Yatin Azad},
   year={2026},
   version={2.0},
   url={https://github.com/yourusername/schizo-detect-biomarker}
@@ -332,6 +332,6 @@ MIT License - see LICENSE file for details.
 
 ## Contact
 
-For questions or collaboration: [your.email@institution.edu]
+For questions or collaboration: yatinazadk1@gmail.com
 
 **Last Updated**: March 22, 2026
