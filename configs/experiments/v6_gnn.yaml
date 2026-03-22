@@ -1,0 +1,40 @@
+# Schizophrenia fMRI - v6 GNN Experiment
+# BrainGCN 2-layer on 116-node AAL brain connectivity graphs
+#
+# Run: python scripts/run_experiment.py --experiment v6_gnn
+
+experiment_name: "v6_gnn"
+version: "6.0"
+description: "GNN (BrainGCN 2-layer) on 116-node AAL graphs, ds000030 + COBRE, ComBat"
+
+datasets:
+  - dir: "ds000030"
+    label_col: "diagnosis"
+    label_map: {"CONTROL": 0, "SCHZ": 1}
+    site: "ds000030"
+  - dir: "cobre_bids"
+    label_col: "diagnosis"
+    label_map: {"CONTROL": 0, "SCHZ": 1}
+    site: "cobre"
+
+cache_dir: "data/cache_multisite"
+
+graph:
+  k_edges: 20          # top-K neighbours per node by |FC|
+  n_nodes: 116         # AAL ROIs
+
+model:
+  hidden_dim: 64
+  dropout: 0.3
+  in_channels: 116
+
+training:
+  n_folds: 5
+  seed: 42
+  epochs: 100
+  patience: 20         # early stopping on val AUC
+  lr: 0.001
+  weight_decay: 0.0001
+  batch_size: 16
+
+baseline_auc: 0.693    # v5 LR to beat

@@ -1,0 +1,68 @@
+# ============================================================================
+# DEPRECATED: This configuration file is no longer actively used
+# ============================================================================
+# 
+# Please use the new experiment-based configuration system:
+#   - configs/experiments/v1_baseline.yaml
+#   - configs/experiments/v2_feature_selection.yaml
+#
+# This file is kept for backward compatibility with legacy Docker commands
+# and documentation references only.
+#
+# See EXPERIMENT_QUICKSTART.md for the new recommended workflow.
+# ============================================================================
+
+# Model Configuration
+
+model:
+  name: "FC-MLP"
+  version: "v1.0.0"
+  description: "Functional connectivity MLP for psychiatric classification"
+
+architecture:
+  input_dim: 6670  # 116 ROIs upper triangular
+  hidden_dims: [512, 256]
+  n_classes: 2  # Binary classification: Healthy vs Schizophrenia
+  dropout: 0.5
+  activation: "relu"
+  batch_norm: true
+
+training:
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  batch_size: 16
+  epochs: 100
+  optimizer: "adam"
+  scheduler: 
+    name: "ReduceLROnPlateau"
+    patience: 10
+    factor: 0.5
+
+dataset:
+  name: "OpenNeuro ds004302"
+  task: "speech"
+  n_subjects: 71  # Actual dataset size (v1.0.1)
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  random_seed: 42
+
+class_labels:
+  0: "healthy"
+  1: "schizophrenia"  # Combined AVH- and AVH+ groups
+
+# Real clinical labels from peer-reviewed study (PLOS ONE 2022)
+augmentation:
+  enabled: false
+  # Future: time window sliding, noise injection
+  
+callbacks:
+  early_stopping:
+    enabled: true
+    patience: 20
+    monitor: "val_loss"
+  
+  model_checkpoint:
+    enabled: true
+    save_best_only: true
+    monitor: "val_accuracy"

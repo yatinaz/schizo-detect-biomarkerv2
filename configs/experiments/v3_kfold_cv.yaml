@@ -1,0 +1,43 @@
+# V3 K-Fold Cross-Validation Experiment
+# Fixes: data leakage, single-split variance, overparameterized model
+#
+# Run: python src/train/experiments/schizophrenia_fmri/v3_kfold_cv.py
+# Or:  python scripts/run_experiment.py --experiment v3_kfold_cv
+
+experiment_name: "v3_kfold_cv"
+version: "3.0"
+description: "Stratified 5-fold CV with proper scaling and smaller model"
+
+dataset:
+  data_dir: "ds004302-1.0.1"
+  random_seed: 42
+  test_split: 0.15   # Only used if running single-split mode
+  val_split: 0.15
+
+cv:
+  n_folds: 5
+
+feature_selection:
+  enabled: true
+  method: "literature"   # literature (no leakage), or random_forest/f_classif/mutual_info (fit inside fold)
+  n_features: 500        # Only for data-driven methods
+
+architecture:
+  # Smaller model to reduce overfitting on n=71
+  hidden_dims: [128, 64]   # Was [512, 256] — too large for this dataset
+  dropout: 0.5
+
+training:
+  epochs: 100
+  batch_size: 16
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  optimizer: "adam"
+
+callbacks:
+  early_stopping:
+    patience: 20
+    monitor: "val_loss"
+
+logging:
+  print_every: 20

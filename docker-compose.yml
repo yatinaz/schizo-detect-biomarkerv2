@@ -1,0 +1,54 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: fmri-biomarker-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount data directory for uploads
+      - ./data:/app/data
+      # Mount models directory (keep trained models)
+      - ./models:/app/models
+      # Use named volume for nilearn cache (persistent across containers)
+      - nilearn_cache:/root/nilearn_data
+    environment:
+      - PYTHONUNBUFFERED=1
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+        reservations:
+          memory: 2G
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: fmri-biomarker-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  nilearn_cache:
+    driver: local
+
+networks:
+  default:
+    name: fmri-biomarker-network

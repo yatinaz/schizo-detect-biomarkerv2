@@ -1,0 +1,35 @@
+{
+  "model_type": "LR",
+  "backend": "sklearn",
+  "task": "schizophrenia_detection",
+  "input_type": "functional_connectivity",
+  "atlas": "AAL116",
+  "classes": [
+    "healthy",
+    "schizophrenia"
+  ],
+  "version": "v5",
+  "cv_accuracy": 0.6502564102564102,
+  "cv_auc": 0.6933154471544715,
+  "majority_baseline": 0.6257668711656442,
+  "trained_date": "2026-03-22T12:09:15.227213",
+  "datasets": {
+    "cobre": {
+      "n_total": 146,
+      "n_hc": 74,
+      "n_sz": 72
+    },
+    "ds000030": {
+      "n_total": 180,
+      "n_hc": 130,
+      "n_sz": 50
+    }
+  },
+  "harmonization": "ComBat_location_scale_per_fold",
+  "feature_selection": {
+    "stage_1": "top15_literature_FC_pairs",
+    "stage_2": "pass_through_at_15_features",
+    "stage_3": "none"
+  },
+  "notes": "Multi-site model. combat_params stored in checkpoint for inference-time harmonization. Fixed LR hyperparams (C=1.0, l1_ratio=0.5) \u2014 GridSearchCV shown to degrade at n<150 in v2.2."
+}

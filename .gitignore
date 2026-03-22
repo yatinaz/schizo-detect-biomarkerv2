@@ -1,0 +1,13 @@
+venv/
+venv_wsl/
+ds004302-1.0.1/
+ds000030/
+COBRE/
+cobre_bids/
+cobre_niak_raw/
+data/
+__pycache__/
+*.pyc
+.understand-anything/
+*.nii
+*.nii.gz

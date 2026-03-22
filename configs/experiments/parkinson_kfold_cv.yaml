@@ -1,0 +1,30 @@
+# Parkinson's K-Fold Cross-Validation Experiment
+# Fixes: single-split variance, overparameterized model, suspicious 100% accuracy
+#
+# Run: python src/train/experiments/parkinson_fmri/train_parkinson_cv.py
+
+experiment_name: "parkinson_kfold_cv"
+version: "2.0"
+description: "Stratified 5-fold CV with proper scaling and smaller model"
+
+dataset:
+  data_dir: "data/parkinson_fmri"
+  schizo_data_dir: "ds004302-1.0.1"   # HC controls from here
+  name: "combined_hc_pd"
+  type: "parkinson"
+  random_seed: 42
+
+cv:
+  n_folds: 5
+
+model:
+  # Smaller model to reduce overfitting on n=83
+  hidden_dims: [128, 64]   # Was [512, 256]
+  dropout: 0.5
+
+training:
+  epochs: 150
+  batch_size: 16
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  early_stopping_patience: 20

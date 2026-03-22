@@ -1,0 +1,95 @@
+# V2 Feature Selection Experiment Configuration
+
+experiment:
+  name: "V2 Feature Selection"
+  version: "v2.0"
+  description: "Literature-based feature selection focusing on schizophrenia-relevant brain connections"
+  expected_accuracy: 0.65  # Target improvement over baseline (0.61)
+
+model:
+  name: "FC-MLP"
+  version: "v2.0.0"
+  description: "FC-MLP with literature-based feature selection"
+
+architecture:
+  # input_dim will be dynamic based on feature selection (~500-800)
+  hidden_dims: [512, 256]
+  n_classes: 2  # Binary classification: Healthy vs Schizophrenia
+  dropout: 0.5
+  activation: "relu"
+  batch_norm: true
+
+training:
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  batch_size: 16
+  epochs: 100
+  optimizer: "adam"
+  scheduler: 
+    name: "ReduceLROnPlateau"
+    patience: 10
+    factor: 0.5
+
+dataset:
+  name: "OpenNeuro ds004302"
+  task: "speech"
+  data_dir: "ds004302-1.0.1"  # Relative to project root
+  n_subjects: 71  # Actual dataset size (v1.0.1)
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  random_seed: 42
+
+class_labels:
+  0: "healthy"
+  1: "schizophrenia"  # Combined AVH- and AVH+ groups
+
+# Feature selection configuration
+feature_selection:
+  enabled: true
+  method: "literature"  # Options: "literature", "random_forest", "f_classif", "mutual_info"
+  
+  # For literature-based method:
+  # - Selects connections involving schizophrenia-relevant ROIs
+  # - Based on neuroscience literature:
+  #   * Prefrontal regions (executive function deficits)
+  #   * Temporal regions (auditory hallucinations)
+  #   * Thalamus (sensory gating)
+  #   * Hippocampus (memory deficits)
+  #   * Cingulate (cognitive control)
+  #   * Insula (salience network)
+  # - Reduces ~6670 features to ~500-800
+  
+  # For data-driven methods:
+  n_features: 500  # Only used if method != "literature"
+  
+  # ROI importance analysis
+  save_importance_heatmap: true
+  importance_output_dir: "results/v2_feature_selection"
+
+augmentation:
+  enabled: false
+  # Reserved for future V3 experiment
+  
+callbacks:
+  early_stopping:
+    enabled: true
+    patience: 20
+    monitor: "val_loss"
+  
+  model_checkpoint:
+    enabled: true
+    save_best_only: true
+    monitor: "val_accuracy"
+
+# Reproducibility
+reproducibility:
+  seed: 42
+  deterministic: true
+  benchmark: false
+
+# Expected improvements over baseline:
+# - Reduced overfitting (fewer irrelevant features)
+# - Better generalization (focus on disease-relevant connections)
+# - Faster training (smaller input dimension)
+# - More interpretable (known neuroscientific basis)

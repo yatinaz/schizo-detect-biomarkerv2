@@ -1,0 +1,13 @@
+{
+  "model_type": "FC-MLP",
+  "task": "parkinson_disease_detection",
+  "input_type": "functional_connectivity",
+  "atlas": "AAL116",
+  "classes": [
+    "healthy",
+    "parkinson"
+  ],
+  "accuracy": 100.0,
+  "auc": 1.0,
+  "trained_date": "2026-01-19T16:44:57.594851"
+}

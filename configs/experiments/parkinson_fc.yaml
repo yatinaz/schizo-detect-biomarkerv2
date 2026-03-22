@@ -1,0 +1,117 @@
+# Parkinson's Disease fMRI Feature Selection Experiment
+# Binary classification: Healthy Controls vs Parkinson's Disease
+# Strategy: Combine HC from schizophrenia dataset + PD patients from ds004392
+
+experiment:
+  name: "parkinson_fc"
+  version: "v1.0"
+  description: "Parkinson's detection using functional connectivity with literature-based feature selection"
+  task: "binary_classification"
+  classes:
+    - "healthy"
+    - "parkinson"
+
+dataset:
+  # Healthy Controls from schizophrenia dataset
+  schizo_data_dir: "ds004302-1.0.1"
+  # Parkinson's patients
+  data_dir: "data/parkinson_fmri"
+  dataset_name: "Combined: ds004302 (HC) + ds004392 (PD)"
+  expected_subjects:
+    healthy: 25  # From schizophrenia dataset
+    parkinson: 58  # From Parkinson's dataset (actual number with data may vary)
+  
+  # Data splits
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  random_seed: 42
+
+preprocessing:
+  atlas: "AAL116"
+  n_rois: 116
+  target_affine:
+    - [4, 0, 0, 0]
+    - [0, 4, 0, 0]
+    - [0, 0, 4, 0]
+    - [0, 0, 0, 1]
+  
+  filters:
+    high_pass: 0.01
+    low_pass: 0.1
+    t_r: 2.0
+  
+  standardize: true
+  detrend: true
+  motion_correction: "resampling"
+  
+  # Feature selection: Parkinson's-relevant brain regions
+  feature_selection:
+    enabled: true
+    method: "literature_based"
+    target_regions:
+      - "Motor cortex (Precentral, Postcentral)"
+      - "Striatum (Putamen, Caudate, Pallidum)"
+      - "Thalamus"
+      - "Frontal executive regions"
+      - "Default Mode Network (DMN)"
+      - "Cerebellum"
+    expected_features: "~500-1000"  # Reduced from 6670
+
+model:
+  architecture: "FC-MLP"
+  input_dim: "auto"  # Determined after feature selection
+  hidden_dims: [512, 256]
+  n_classes: 2
+  dropout: 0.5
+  activation: "relu"
+  batch_norm: true
+
+training:
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  batch_size: 16
+  epochs: 150
+  optimizer: "adam"
+  
+  scheduler:
+    name: "ReduceLROnPlateau"
+    mode: "max"
+    patience: 10
+    factor: 0.5
+  
+  early_stopping:
+    enabled: true
+    patience: 20
+    monitor: "val_accuracy"
+  
+  class_weights: "auto"  # Computed from training data
+
+evaluation:
+  metrics:
+    - "accuracy"
+    - "roc_auc"
+    - "precision"
+    - "recall"
+    - "f1_score"
+  
+  target_performance:
+    min_accuracy: 0.70  # Parkinson's typically has clearer FC biomarkers
+    min_auc: 0.75
+
+output:
+  model_dir: "models/parkinson_fmri"
+  model_name: "fc_mlp.pth"
+  config_name: "config.json"
+  results_dir: "results/parkinson_fc"
+  save_feature_mask: true
+  save_training_history: true
+
+notes: |
+  This experiment combines healthy controls from the schizophrenia dataset (ds004302)
+  with Parkinson's Disease patients from ds004392. The Parkinson's dataset lacks
+  healthy controls, necessitating this combined approach.
+  
+  Feature selection focuses on motor-striatal-thalamic circuits, DMN, and cerebellum
+  based on Parkinson's neuroscience literature. Expected to achieve >70% accuracy
+  as PD has clearer functional connectivity biomarkers than schizophrenia.

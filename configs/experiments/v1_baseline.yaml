@@ -1,0 +1,73 @@
+# V1 Baseline Experiment Configuration
+
+experiment:
+  name: "V1 Baseline"
+  version: "v1.0"
+  description: "Baseline training with all 6670 FC features (no feature selection)"
+  expected_accuracy: 0.61  # Current baseline from original train.py
+
+model:
+  name: "FC-MLP"
+  version: "v1.0.0"
+  description: "Functional connectivity MLP for psychiatric classification"
+
+architecture:
+  input_dim: 6670  # 116 ROIs upper triangular connectivity matrix
+  hidden_dims: [512, 256]
+  n_classes: 2  # Binary classification: Healthy vs Schizophrenia
+  dropout: 0.5
+  activation: "relu"
+  batch_norm: true
+
+training:
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  batch_size: 16
+  epochs: 100
+  optimizer: "adam"
+  scheduler: 
+    name: "ReduceLROnPlateau"
+    patience: 10
+    factor: 0.5
+
+dataset:
+  name: "OpenNeuro ds004302"
+  task: "speech"
+  data_dir: "ds004302-1.0.1"  # Relative to project root
+  n_subjects: 71  # Actual dataset size (v1.0.1)
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  random_seed: 42
+
+class_labels:
+  0: "healthy"
+  1: "schizophrenia"  # Combined AVH- and AVH+ groups
+
+# Real clinical labels from peer-reviewed study (PLOS ONE 2022)
+
+# No feature selection in baseline
+feature_selection:
+  enabled: false
+  method: null
+
+augmentation:
+  enabled: false
+  # Future: time window sliding, noise injection
+  
+callbacks:
+  early_stopping:
+    enabled: true
+    patience: 20
+    monitor: "val_loss"
+  
+  model_checkpoint:
+    enabled: true
+    save_best_only: true
+    monitor: "val_accuracy"
+
+# Reproducibility
+reproducibility:
+  seed: 42
+  deterministic: true
+  benchmark: false

@@ -1,0 +1,65 @@
+# Backend Dockerfile for fMRI Biomarker Detection System
+FROM python:3.10-slim
+
+# Install system dependencies for neuroimaging libraries + git for hooks
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    libgomp1 \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements
+COPY requirements.txt .
+
+# Install PyTorch CPU-only first (much faster than GPU version)
+# This reduces build time from 30+ minutes to ~5 minutes
+RUN pip install --no-cache-dir \
+    torch==2.0.1+cpu \
+    torchvision==0.15.2+cpu \
+    --extra-index-url https://download.pytorch.org/whl/cpu
+
+# Install remaining Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy source code
+COPY src/ ./src/
+COPY models/ ./models/
+COPY configs/ ./configs/
+COPY tests/ ./tests/
+COPY scripts/ ./scripts/
+COPY docker-entrypoint.sh ./
+
+# Clean Python cache to prevent stale imports
+RUN find /app -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+RUN find /app -type f -name "*.pyc" -delete 2>/dev/null || true
+
+# Copy atlas data to /app as backup (for Windows/WSL2 compatibility)
+# Some Docker versions on Windows fail to COPY directly to /root
+COPY atlas_data/ ./atlas_data/
+
+# Create cache directory for nilearn
+RUN mkdir -p /root/nilearn_data/aal_SPM12
+
+# Bundle AAL atlas directly in the image - primary method
+# If this fails on Windows/WSL2, entrypoint script will copy from /app/atlas_data
+COPY atlas_data/aal_SPM12 /root/nilearn_data/aal_SPM12
+
+# Make entrypoint executable
+RUN chmod +x docker-entrypoint.sh
+
+# Expose API port
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD python -c "import requests; requests.get('http://localhost:8000/health')"
+
+# Use entrypoint that auto-installs git hooks
+ENTRYPOINT ["./docker-entrypoint.sh"]
+
+# Run the API server
+CMD ["python", "src/api/app.py"]

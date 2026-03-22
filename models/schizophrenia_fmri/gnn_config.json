@@ -1,0 +1,9 @@
+{
+  "model_type": "BrainGCN",
+  "version": "v6_gnn",
+  "n_nodes": 116,
+  "k_edges": 20,
+  "hidden_dim": 64,
+  "in_channels": 116,
+  "mean_auc": 0.6546
+}

@@ -1,0 +1,94 @@
+{
+  "models": {
+    "schizophrenia_v2.0": {
+      "task": "schizophrenia_fmri",
+      "version": "v2.0-featsel-1766559787",
+      "model_path": "models/fc_mlp_v2.0-featsel-1766559787.pth",
+      "description": "Schizophrenia detection with literature-based feature selection (2110/6670 features)",
+      "registered_at": "2025-12-24T15:03:07",
+      "preprocessing_config": {
+        "atlas": "AAL116",
+        "n_rois": 116,
+        "filters": {
+          "high_pass": 0.01,
+          "low_pass": 0.1,
+          "t_r": 2.0
+        },
+        "standardize": true,
+        "detrend": true,
+        "feature_selection": {
+          "enabled": true,
+          "method": "literature",
+          "n_features": 2110,
+          "n_features_original": 6670
+        }
+      },
+      "performance": {
+        "test_accuracy": 0.455,
+        "test_auc": 0.571,
+        "n_train": 49,
+        "n_val": 11,
+        "n_test": 11
+      },
+      "dataset": {
+        "name": "OpenNeuro ds004302",
+        "version": "1.0.1",
+        "n_subjects": 71,
+        "classes": ["healthy", "schizophrenia"]
+      }
+    },
+    "parkinson_v1.0": {
+      "task": "parkinson_fmri",
+      "version": "v1.0-20260119",
+      "model_path": "models/parkinson_fmri/fc_mlp.pth",
+      "description": "Parkinson's disease detection with motor-striatal-thalamic feature selection",
+      "registered_at": "2026-01-19T16:44:57",
+      "preprocessing_config": {
+        "atlas": "AAL116",
+        "n_rois": 116,
+        "filters": {
+          "high_pass": 0.01,
+          "low_pass": 0.1,
+          "t_r": 2.0
+        },
+        "standardize": true,
+        "detrend": true,
+        "feature_selection": {
+          "enabled": true,
+          "method": "literature_parkinson",
+          "focus_regions": [
+            "Motor cortex",
+            "Striatum (Putamen, Caudate, Pallidum)",
+            "Thalamus",
+            "Frontal executive",
+            "DMN",
+            "Cerebellum"
+          ]
+        }
+      },
+      "performance": {
+        "test_accuracy": 1.0,
+        "test_auc": 1.0,
+        "n_train": 58,
+        "n_val": 12,
+        "n_test": 13
+      },
+      "dataset": {
+        "name": "Combined: ds004302 (HC) + ds004392 (PD)",
+        "n_subjects": 83,
+        "n_healthy": 25,
+        "n_parkinson": 58,
+        "classes": ["healthy", "parkinson"]
+      }
+    }
+  },
+  "active_models": {
+    "schizophrenia_fmri": "schizophrenia_v2.0",
+    "parkinson_fmri": "parkinson_v1.0"
+  },
+  "metadata": {
+    "last_updated": "2026-01-19T16:45:00",
+    "total_models": 2,
+    "note": "Production-ready models. All model files tracked in git (under 50MB limit)."
+  }
+}

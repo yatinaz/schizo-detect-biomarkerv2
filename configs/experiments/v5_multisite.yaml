@@ -1,0 +1,36 @@
+# Schizophrenia fMRI - v5 Multi-site Experiment
+# Pools ds004302 + ds000030; ComBat harmonization; Top-15 FC pairs; LR + SVM
+#
+# Run: python scripts/run_experiment.py --experiment v5_multisite
+
+experiment_name: "v5_multisite"
+version: "5.0"
+description: "Multi-site (ds004302 + ds000030) with ComBat harmonization, top-15 FC pairs, LR+SVM"
+
+datasets:
+  - dir: "ds004302-1.0.1"
+    label_col: "group"
+    label_map: {"HC": 0, "AVH-": 1, "AVH+": 1}
+    site: "ds004302"
+  - dir: "ds000030"
+    label_col: "diagnosis"
+    label_map: {"CONTROL": 0, "SCHZ": 1}
+    site: "ds000030"
+
+cache_dir: "data/cache_multisite"
+force_preprocess: false
+
+cv:
+  n_folds: 5
+  seed: 42
+
+feature_selection:
+  method: "top15_literature_FC_pairs"
+
+harmonization:
+  method: "combat_location_scale"
+  fit_on_train_only: true
+
+models:
+  - lr_elasticnet  # C=1.0, l1_ratio=0.5 (fixed — GridSearchCV shown to degrade at n<150)
+  - svm_rbf
