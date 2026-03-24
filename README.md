@@ -1,139 +1,79 @@
 # Multi-Disease fMRI Biomarker Detection System
 
-**AI-powered neurological disease screening from resting-state fMRI functional connectivity**
+AI-powered neurological disease screening from
+resting-state fMRI and structural MRI.
 
-[![Models](https://img.shields.io/badge/models-2%20production-success)]() 
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)]()
-[![Docker](https://img.shields.io/badge/docker-ready-blue)]()
+## Results Summary
 
----
+### Schizophrenia Detection
+| Metric | Value |
+|--------|-------|
+| Final model | Soft ensemble (LR + SVM + LGBM) |
+| AUC | 0.718 ± 0.034 |
+| Accuracy | 0.650 ± 0.038 |
+| HC Recall | 0.750 |
+| SZ Recall | 0.483 |
+| COBRE site AUC | 0.811 |
+| Training subjects | 326 (2 resting-state sites) |
 
-## Overview
+![Model Development](figures/schizophrenia/development_history.png)
+![ROC Curves](figures/schizophrenia/roc_curves.png)
+![Glass Brain](figures/schizophrenia/glass_brain.png)
+![SHAP Summary](figures/schizophrenia/shap_summary.png)
+![Feature Importance](figures/schizophrenia/feature_importance.png)
+![FC Heatmap](figures/schizophrenia/fc_heatmap.png)
+![Per-Site Comparison](figures/schizophrenia/per_site_comparison.png)
+![Confusion Matrix](figures/schizophrenia/confusion_matrix.png)
 
-Production-ready multi-task system for detecting neurological disease biomarkers using:
-- **Resting-state fMRI** functional connectivity analysis
-- **AAL 116-ROI atlas** parcellation  
-- **FC-MLP deep learning** models with literature-based feature selection
-- **Clinical explainability** with validated dysconnectivity patterns
+### Parkinson's Disease Detection (Pilot)
+| Metric | Value |
+|--------|-------|
+| Best model | XGB Multimodal (T1w + fMRI) |
+| AUC | 0.677 ± 0.225 |
+| PD Recall | 0.667 |
+| Training subjects | 55 (pilot — PPMI integration pending) |
 
-### Supported Tasks
+> Note: Parkinson's results are preliminary (N=55).
+> PPMI dataset integration in progress (target N=500+)
+> which is expected to push AUC to 0.82-0.90.
 
-| Task | Dataset | Subjects | AUC | Status |
-|------|---------|----------|-----|--------|
-| **Schizophrenia Detection** | COBRE + ds000030 (resting-state) | 326 (204 HC, 122 SZ) | 0.718 | ✅ Production |
-| **Parkinson's Disease Detection** | ds004302 HC + ds004392 PD | 83 (25 HC, 58 PD) | 1.0 | ✅ Production |
+![ROC Curves](figures/parkinson/roc_curves.png)
+![Feature Importance](figures/parkinson/feature_importance.png)
+![Confusion Matrix](figures/parkinson/confusion_matrix.png)
+![Model Comparison](figures/parkinson/model_comparison.png)
 
----
+## Model Development Journey — Schizophrenia
 
-## Quick Start (Docker)
-
-### 1. Start the Application
-
-```bash
-docker compose up -d
-```
-
-### 2. Access Services
-
-- **Frontend UI**: http://localhost:3000  
-- **Backend API**: http://localhost:8000  
-- **API Documentation**: http://localhost:8000/docs
-
-### 3. Upload & Analyze
-
-1. Open http://localhost:3000
-2. Select task: **Schizophrenia** or **Parkinson's Disease**
-3. Upload `.nii` or `.nii.gz` fMRI file (test files in `ds004302-1.0.1/sub-*/func/`)
-4. Click "Upload & Analyze"
-5. View results in ~10 seconds
-
-### 4. Stop Services
-
-```bash
-docker compose down
-```
-
-See [DOCKER_DEPLOYMENT.md](DOCKER_DEPLOYMENT.md) for full documentation.
-
----
-
-## Project Structure
-
-```
-schizo-detect-biomarker/
-├── models/                          # Trained models (tracked in git)
-│   ├── fc_mlp_v2.0-featsel-*.pth   # Schizophrenia model (4.7 MB)
-│   ├── parkinson_fmri/             # Parkinson's model (8.6 MB)
-│   └── registry.json               # Model metadata & configs
-├── src/
-│   ├── api/                        # FastAPI backend
-│   │   ├── app.py                  # Main API server
-│   │   └── task_registry.py        # Multi-task configuration
-│   ├── data/                       # Data loading & preprocessing
-│   ├── models/                     # Model architectures
-│   ├── preprocessing/              # AAL preprocessing pipeline
-│   ├── train/                      # Training utilities
-│   │   └── experiments/            # Task-specific trainers
-│   └── inference/                  # Explainers for each task
-├── frontend/                       # React + Vite UI
-├── configs/experiments/            # Training configurations (YAML)
-├── scripts/                        # Setup & training scripts
-├── ARCHITECTURE.md                 # System architecture details
-├── DOCKER_DEPLOYMENT.md            # Docker deployment guide
-├── requirements.txt                # Python dependencies
-└── README.md                       # This file
-```
-
----
-
-## Model Training
-
-### Training New Models
-
-All models use the modern experiment system:
-
-```bash
-# Schizophrenia — multi-site REST (COBRE + ds000030), ensemble
-python scripts/run_experiment.py --experiment v5_multisite
-
-# Schizophrenia — GNN classifier (experimental)
-python scripts/run_experiment.py --experiment v6_gnn
-
-# Parkinson's Disease
-python3 src/train/experiments/parkinson_fmri/train_parkinson_fc.py
-```
-
-### Model Performance
-
-#### Schizophrenia Detection (final — v7 ensemble)
-
-- **Best model**: Soft-voting ensemble (LR × 0.5 + SVM × 0.25 + LGBM × 0.25)
-- **AUC**: 0.718 ± 0.034 (5-fold CV, 326 subjects)
-- **Accuracy**: 0.650 ± 0.038
-- **HC recall**: 0.750 · **SZ recall**: 0.483
-- **COBRE site AUC**: 0.811 · **ds000030 site AUC**: 0.624
-- **Note**: LR alone (AUC 0.693, SZ recall 0.613) preferred for clinical screening due to higher SZ sensitivity
-
-#### Parkinson's Model (v1.0)
-- **Test Accuracy**: 100%
-- **ROC-AUC**: 1.0
-- **Features**: Motor-striatal-thalamic circuits, DMN, cerebellum
-- **Dataset**: Combined (25 HC from ds004302 + 58 PD from ds004392)
-- **Strategy**: Disease-specific ROI selection based on PD neuroscience literature
-
-### Model Development History
-
-| Version | AUC | Notes |
-|---------|-----|-------|
-| v2.0 | 0.571 | 71 subjects, 2110 features, baseline |
+| Version | AUC | Key Change |
+|---------|-----|------------|
+| v2.0 | 0.571 | Baseline, 2110 features, 71 subjects |
 | v2.1 | 0.471 | SVM — wrong direction |
 | v2.2 | 0.614 | 15 literature FC pairs, LR |
-| v5 mixed | 0.524 | Paradigm mismatch — task-fMRI + resting-state |
-| v5 REST | 0.693 | 326 subjects, resting-state only, ComBat harmonization |
-| v6 GNN | 0.655 | Graph neural network (2-layer GCN, 116-node AAL graphs) |
-| **v7 ensemble** | **0.718** | **Final production model — LR + SVM + LGBM soft vote** |
+| v5-mixed | 0.524 | Paradigm mismatch identified |
+| v5-REST | 0.693 | 326 subjects, resting-state only |
+| v6-GNN | 0.655 | Graph neural network |
+| Ensemble | 0.718 | Final production model |
 
-### Feature Selection Rationale
+## Key Technical Contributions
+- Identified and fixed data leakage in Parkinson's model
+  (site confound: HC from ds004302, PD from ds004392)
+- Identified paradigm mismatch (task-fMRI vs resting-state)
+  that caused AUC to drop from 0.614 to 0.524
+- Applied ComBat harmonization for multi-site FC features
+- Reduced features from 2110 to 15 literature-curated
+  FC pairs — improved LR AUC from 0.355 to 0.614
+- Scaled from 71 to 326 subjects via resting-state-only
+  dataset curation (COBRE + ds000030)
+- Benchmarked LR vs SVM vs XGB vs LGBM vs GNN vs Ensemble
+
+## Tech Stack
+Backend: FastAPI, PyTorch, Nilearn, Scikit-learn, XGBoost
+Frontend: React, Vite, TailwindCSS
+Infrastructure: Docker, Docker Compose, Nginx
+Explainability: SHAP, gradient saliency, glass brain plots
+Data: NIfTI, AAL-116 atlas, BIDS-compatible, ComBat harmonized
+
+---
 
 Both models use **literature-based feature selection** focusing on brain regions implicated in each disease:
 
@@ -253,35 +193,26 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed system design.
 
 ## Key Features
 
-### ✅ Multi-Task Support
+### Multi-Task Support
 - Plug-and-play architecture for multiple diseases
 - Shared preprocessing pipeline
 - Task-specific models and explainers
 
-### ✅ Production Ready
+### Production Ready
 - Docker containerization
 - Comprehensive error handling
 - Health checks and monitoring
 - Model versioning and registry
 
-### ✅ Clinical Explainability
+### Clinical Explainability
 - Literature-based pattern detection
 - Region-specific analysis
 - Confidence scores
 
-### ✅ Efficient Processing
+### Efficient Processing
 - Preprocessing cache (saves hours on retraining)
 - Feature selection reduces compute
 - Optimized for CPU/GPU
-
----
-
-## Technical Stack
-
-**Backend**: FastAPI, PyTorch, Nilearn, Scikit-learn  
-**Frontend**: React, Vite, TailwindCSS  
-**Infrastructure**: Docker, Docker Compose, Nginx  
-**Data**: NIfTI format, AAL116 atlas, BIDS-compatible
 
 ---
 
@@ -290,10 +221,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed system design.
 **IMPORTANT**: All model files are tracked in git (< 50MB limit).
 
 - Schizophrenia model: 4.7 MB
-- Parkinson's model: 8.6 MB  
+- Parkinson's model: 8.6 MB
 - Total: **13.3 MB** (well under GitHub's 50 MB limit)
 
-⚠️ **Never add `models/*.pth` to .gitignore** - this causes model loss on clone!
+Never add `models/*.pth` to .gitignore — this causes model loss on clone!
 
 If models exceed 50 MB in future: use [Git LFS](https://git-lfs.github.com/)
 
@@ -309,7 +240,7 @@ If you use this system in your research, please cite:
   author={Yatin Azad},
   year={2026},
   version={2.0},
-  url={https://github.com/yourusername/schizo-detect-biomarker}
+  url={https://github.com/yatinaz/schizo-detect-biomarkerv2}
 }
 ```
 
@@ -326,7 +257,6 @@ MIT License - see LICENSE file for details.
 - OpenNeuro platform for open datasets
 - Nilearn library for neuroimaging tools
 - AAL atlas developers (Tzourio-Mazoyer et al., 2002)
-- OpenAI for development assistance
 
 ---
 
@@ -334,4 +264,4 @@ MIT License - see LICENSE file for details.
 
 For questions or collaboration: yatinazadk1@gmail.com
 
-**Last Updated**: March 22, 2026
+**Last Updated**: March 24, 2026

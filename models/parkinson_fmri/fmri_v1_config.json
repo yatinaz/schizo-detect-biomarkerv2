@@ -1,0 +1,26 @@
+{
+  "model_label": "V1-fMRI",
+  "model_type": "XGB",
+  "backend": "sklearn",
+  "task": "parkinson_detection",
+  "input_type": "functional_connectivity",
+  "atlas": "AAL116",
+  "n_features_input": 15,
+  "feature_selection": "top15_PD_literature_FC_pairs",
+  "classes": [
+    "healthy",
+    "parkinson"
+  ],
+  "dataset": "ds005892",
+  "n_subjects": 55,
+  "n_hc": 22,
+  "n_pd": 33,
+  "harmonization": "none_single_site",
+  "cv_auc_mean": 0.5599999999999998,
+  "cv_auc_std": 0.14752224168369735,
+  "cv_acc_mean": 0.5636363636363637,
+  "hc_recall_mean": 0.48,
+  "pd_recall_mean": 0.6333333333333333,
+  "trained_date": "2026-03-22T21:53:25.814158",
+  "notes": "Single-site (ds005892), N=55. Wide CI expected. External HC rejected due to age mismatch (ds000030 mean 31y vs PD mean ~70y). class_weight=balanced throughout."
+}

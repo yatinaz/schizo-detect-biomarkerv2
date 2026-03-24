@@ -1,0 +1,27 @@
+{
+  "model_label": "V3-Multimodal",
+  "model_type": "XGB",
+  "backend": "sklearn",
+  "task": "parkinson_detection",
+  "input_type": "multimodal_t1w_fmri",
+  "fusion": "early_concatenation",
+  "n_features": 27,
+  "n_t1w_features": 12,
+  "n_fc_features": 15,
+  "classes": [
+    "healthy",
+    "parkinson"
+  ],
+  "dataset": "ds005892",
+  "n_subjects": 55,
+  "n_hc": 22,
+  "n_pd": 33,
+  "harmonization": "none_single_site",
+  "cv_auc_mean": 0.5952380952380952,
+  "cv_auc_std": 0.22476493137590936,
+  "cv_acc_mean": 0.5454545454545455,
+  "hc_recall_mean": 0.39,
+  "pd_recall_mean": 0.6666666666666667,
+  "trained_date": "2026-03-22T21:55:50.828166",
+  "notes": "Single-site (ds005892), N<=55. Wide CI expected. Early fusion: T1w subcortical volumes (12) concatenated with top-15 PD FC pairs (15) before scaling. class_weight=balanced."
+}

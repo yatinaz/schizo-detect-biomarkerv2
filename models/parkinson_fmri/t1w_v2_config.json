@@ -1,0 +1,39 @@
+{
+  "model_label": "V2-T1w",
+  "model_type": "XGB",
+  "backend": "sklearn",
+  "task": "parkinson_detection",
+  "input_type": "subcortical_t1w",
+  "atlas": "Harvard-Oxford sub-maxprob-thr25-2mm",
+  "n_features": 12,
+  "feature_names": [
+    "Caudate L",
+    "Putamen L",
+    "Pallidum L",
+    "Thalamus L",
+    "Hippocampus L",
+    "Amygdala L",
+    "Caudate R",
+    "Putamen R",
+    "Pallidum R",
+    "Thalamus R",
+    "Hippocampus R",
+    "Amygdala R"
+  ],
+  "classes": [
+    "healthy",
+    "parkinson"
+  ],
+  "dataset": "ds005892",
+  "n_subjects": 55,
+  "n_hc": 22,
+  "n_pd": 33,
+  "harmonization": "none_single_site",
+  "cv_auc_mean": 0.589047619047619,
+  "cv_auc_std": 0.2030805834047388,
+  "cv_acc_mean": 0.6363636363636364,
+  "hc_recall_mean": 0.45,
+  "pd_recall_mean": 0.7666666666666667,
+  "trained_date": "2026-03-22T21:55:24.222789",
+  "notes": "Single-site (ds005892), N=55. Wide CI expected. T1w pipeline: resample to MNI 2mm, Harvard-Oxford HO atlas, mean ROI signal per parcel, /TIV. No FreeSurfer. class_weight=balanced throughout."
+}
