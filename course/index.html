@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fMRI Biomarker Detection — Interactive Course</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d2e;
+      --surface2: #252840;
+      --accent: #6c63ff;
+      --accent2: #00d4aa;
+      --accent3: #ff6b6b;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --border: #2d3252;
+      --code-bg: #0d1117;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR */
+    #sidebar {
+      width: 280px;
+      min-width: 280px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      overflow-y: auto;
+      z-index: 10;
+    }
+    .sidebar-header {
+      padding: 24px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-header h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.4;
+    }
+    .sidebar-header p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .progress-bar-wrap {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .progress-bar-track {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+    .progress-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .nav-section {
+      padding: 12px 0 4px;
+    }
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 20px 6px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 20px;
+      cursor: pointer;
+      transition: background 0.15s;
+      border-left: 3px solid transparent;
+      font-size: 13px;
+    }
+    .nav-item:hover { background: var(--surface2); }
+    .nav-item.active {
+      background: var(--surface2);
+      border-left-color: var(--accent);
+      color: var(--accent);
+    }
+    .nav-item.done .nav-dot { background: var(--accent2); }
+    .nav-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+    .nav-item.active .nav-dot { background: var(--accent); }
+
+    /* MAIN */
+    #main {
+      margin-left: 280px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    #topbar {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 5;
+    }
+    .breadcrumb { font-size: 13px; color: var(--muted); }
+    .breadcrumb span { color: var(--text); }
+    .topbar-actions { display: flex; gap: 10px; }
+    .btn {
+      padding: 6px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      border: none;
+      font-weight: 500;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* LESSON CONTENT */
+    #content {
+      padding: 48px 56px;
+      max-width: 860px;
+    }
+    .lesson-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 4px;
+      background: var(--surface2);
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+    h2.lesson-title {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+    .lesson-subtitle {
+      font-size: 16px;
+      color: var(--muted);
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+    h3 { font-size: 18px; font-weight: 700; margin: 32px 0 12px; color: var(--text); }
+    h4 { font-size: 15px; font-weight: 600; margin: 24px 0 8px; color: var(--accent2); }
+    p { line-height: 1.75; color: #c8d0dc; margin-bottom: 16px; font-size: 15px; }
+    ul, ol { padding-left: 24px; margin-bottom: 16px; }
+    li { line-height: 1.75; color: #c8d0dc; font-size: 15px; margin-bottom: 4px; }
+    strong { color: var(--text); }
+    code {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      color: var(--accent2);
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      overflow-x: auto;
+      margin: 16px 0;
+    }
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 13px;
+      color: #abb2bf;
+      line-height: 1.7;
+    }
+    .kw { color: #c678dd; }
+    .fn { color: #61afef; }
+    .str { color: #98c379; }
+    .cm { color: #5c6370; font-style: italic; }
+    .num { color: #d19a66; }
+    .cls { color: #e5c07b; }
+
+    /* CARDS */
+    .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card h4 { margin-top: 0; }
+    .card p { font-size: 14px; margin-bottom: 0; }
+
+    /* CALLOUTS */
+    .callout {
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 20px 0;
+      border-left: 4px solid;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .callout-info { background: #1a2744; border-color: #4c8bf5; color: #90b4ff; }
+    .callout-warn { background: #2a1f10; border-color: #f5a623; color: #ffc97a; }
+    .callout-success { background: #0d2420; border-color: var(--accent2); color: #70e0c0; }
+    .callout-danger { background: #2a1010; border-color: var(--accent3); color: #ffaaaa; }
+    .callout-title { font-weight: 700; margin-bottom: 4px; }
+
+    /* DATA FLOW */
+    .flow {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 24px 0;
+    }
+    .flow-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .flow-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-left: 18px;
+    }
+    .flow-arrow { color: var(--muted); font-size: 18px; line-height: 1; padding: 2px 0; }
+    .flow-num {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .flow-body { flex: 1; padding-top: 6px; }
+    .flow-body strong { font-size: 14px; display: block; margin-bottom: 2px; }
+    .flow-body span { font-size: 13px; color: var(--muted); }
+
+    /* METRICS TABLE */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    th {
+      background: var(--surface2);
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface); }
+
+    /* QUIZ */
+    .quiz-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin: 32px 0; }
+    .quiz-question { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+    .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+    .quiz-option {
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.15s;
+      background: var(--surface2);
+    }
+    .quiz-option:hover { border-color: var(--accent); }
+    .quiz-option.correct { border-color: var(--accent2); background: #0d2420; color: var(--accent2); }
+    .quiz-option.wrong { border-color: var(--accent3); background: #2a1010; color: var(--accent3); }
+    .quiz-feedback { margin-top: 14px; font-size: 14px; display: none; line-height: 1.6; }
+    .quiz-feedback.show { display: block; }
+
+    /* COMPLETE BUTTON */
+    .lesson-footer {
+      margin-top: 48px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .complete-btn {
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      transition: all 0.2s;
+    }
+    .complete-btn:hover { background: #7c73ff; transform: translateY(-1px); }
+    .complete-btn.done { background: var(--accent2); }
+    .lesson-nav { display: flex; gap: 10px; }
+
+    /* ARCH DIAGRAM */
+    .arch-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 18px;
+      background: var(--surface2);
+      font-size: 13px;
+      text-align: center;
+    }
+    .arch-arrow { text-align: center; color: var(--muted); font-size: 20px; line-height: 1; padding: 4px 0; }
+    .arch-row { display: grid; gap: 12px; margin: 12px 0; }
+
+    /* PILL BADGES */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin: 2px;
+    }
+    .badge-purple { background: #2d1f5e; color: #a78bfa; }
+    .badge-green { background: #0d2420; color: #4ade80; }
+    .badge-blue { background: #0d1f3a; color: #60a5fa; }
+    .badge-orange { background: #2a1f10; color: #fb923c; }
+
+    /* HIDDEN LESSON */
+    .lesson { display: none; }
+    .lesson.active { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <h1>fMRI Biomarker Detection</h1>
+    <p>Interactive Course — 8 Lessons</p>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">0 / 8 complete</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Foundation</div>
+    <div class="nav-item active" data-lesson="0">
+      <div class="nav-dot"></div> 1. System Overview
+    </div>
+    <div class="nav-item" data-lesson="1">
+      <div class="nav-dot"></div> 2. fMRI &amp; Neuroimaging Basics
+    </div>
+    <div class="nav-item" data-lesson="2">
+      <div class="nav-dot"></div> 3. AAL Atlas &amp; Preprocessing
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Machine Learning</div>
+    <div class="nav-item" data-lesson="3">
+      <div class="nav-dot"></div> 4. Feature Selection
+    </div>
+    <div class="nav-item" data-lesson="4">
+      <div class="nav-dot"></div> 5. Models &amp; Training Pipeline
+    </div>
+    <div class="nav-item" data-lesson="5">
+      <div class="nav-dot"></div> 6. Multi-Site Harmonization
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Production</div>
+    <div class="nav-item" data-lesson="6">
+      <div class="nav-dot"></div> 7. Explainability &amp; SHAP
+    </div>
+    <div class="nav-item" data-lesson="7">
+      <div class="nav-dot"></div> 8. API, Frontend &amp; Docker
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div class="breadcrumb">fMRI Biomarker Detection &nbsp;›&nbsp; <span id="breadcrumbTitle">System Overview</span></div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="prevBtn" onclick="navigate(-1)" disabled>← Prev</button>
+      <button class="btn btn-primary" id="nextBtn" onclick="navigate(1)">Next →</button>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- ═══════════════════════════════ LESSON 0 ═══════════════════════════════ -->
+    <div class="lesson active" id="lesson-0">
+      <div class="lesson-tag">Lesson 1 of 8</div>
+      <h2 class="lesson-title">System Overview</h2>
+      <p class="lesson-subtitle">A production AI system that detects schizophrenia and Parkinson's disease from resting-state fMRI using functional connectivity biomarkers.</p>
+
+      <h3>What This System Does</h3>
+      <p>A clinician uploads a patient's raw fMRI scan (<code>.nii.gz</code>). Within minutes the system returns a diagnosis (Healthy Control vs Disease), a confidence score, and a human-readable explanation citing known brain circuit disruptions from the neuroscience literature.</p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-num">1</div>
+          <div class="flow-body">
+            <strong>Upload</strong>
+            <span>Raw 4D NIfTI fMRI file → FastAPI backend</span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">2</div>
+          <div class="flow-body">
+            <strong>Preprocess</strong>
+            <span>Resample → Extract 116 AAL ROI timeseries → Bandpass filter → Detrend</span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">3</div>
+          <div class="flow-body">
+            <strong>Feature Extraction</strong>
+            <span>Compute 6,670-dim Pearson correlation FC matrix (116×116 upper triangle)</span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">4</div>
+          <div class="flow-body">
+            <strong>Predict</strong>
+            <span>Soft ensemble (LR + SVM + LGBM) → class probabilities + confidence</span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">5</div>
+          <div class="flow-body">
+            <strong>Explain</strong>
+            <span>Literature pattern detection + SHAP gradient importance</span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">6</div>
+          <div class="flow-body">
+            <strong>Report</strong>
+            <span>JSON result → React frontend renders risk report</span>
+          </div>
+        </div>
+      </div>
+
+      <h3>Key Results</h3>
+      <table>
+        <tr><th>Disease</th><th>Model</th><th>AUC</th><th>Accuracy</th><th>Subjects</th></tr>
+        <tr><td>Schizophrenia</td><td>Soft Ensemble (LR+SVM+LGBM)</td><td><strong>0.718</strong></td><td>65%</td><td>326</td></tr>
+        <tr><td>Parkinson's</td><td>XGB Multimodal (T1w+fMRI)</td><td><strong>0.677</strong></td><td>—</td><td>55 (pilot)</td></tr>
+      </table>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">Important Context</div>
+        Schizophrenia COBRE-site AUC is 0.811 — the lower overall AUC reflects multi-site generalization difficulty. Parkinson's results are preliminary (N=55); PPMI integration targeting N=500+ is expected to push AUC to 0.82–0.90.
+      </div>
+
+      <h3>Tech Stack</h3>
+      <div class="card-grid">
+        <div class="card">
+          <h4>Backend</h4>
+          <p><span class="badge badge-purple">FastAPI</span> <span class="badge badge-purple">PyTorch</span> <span class="badge badge-blue">Nilearn</span> <span class="badge badge-blue">Scikit-learn</span> <span class="badge badge-orange">XGBoost</span></p>
+        </div>
+        <div class="card">
+          <h4>Frontend</h4>
+          <p><span class="badge badge-blue">React</span> <span class="badge badge-blue">Vite</span> <span class="badge badge-green">Nginx</span></p>
+        </div>
+        <div class="card">
+          <h4>Neuroimaging</h4>
+          <p><span class="badge badge-green">NIfTI</span> <span class="badge badge-green">AAL-116 Atlas</span> <span class="badge badge-green">ComBat Harmonization</span></p>
+        </div>
+        <div class="card">
+          <h4>Explainability</h4>
+          <p><span class="badge badge-orange">SHAP</span> <span class="badge badge-orange">Gradient Saliency</span> <span class="badge badge-orange">Literature Rules</span></p>
+        </div>
+      </div>
+
+      <div class="quiz-wrap">
+        <div class="quiz-question">What is the primary input to this system?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="answer(this, false)">A structured CSV of clinical test scores</div>
+          <div class="quiz-option" onclick="answer(this, true)">A raw 4D NIfTI fMRI scan file</div>
+          <div class="quiz-option" onclick="answer(this, false)">A T1-weighted structural MRI only</div>
+          <div class="quiz-option" onclick="answer(this, false)">Patient demographic data from an EHR</div>
+        </div>
+        <div class="quiz-feedback" id="qfb-0">
+          Correct! The system accepts <code>.nii</code> or <code>.nii.gz</code> raw 4D fMRI volumes. It then runs its own preprocessing (motion correction, filtering, ROI extraction) internally.
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <div class="lesson-nav">
+          <button class="btn btn-ghost" onclick="navigate(-1)" disabled>← Prev</button>
+          <button class="btn btn-primary" onclick="navigate(1)">Next Lesson →</button>
+        </div>
+        <button class="complete-btn" onclick="markDone(0)">Mark Complete ✓</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ LESSON 1 ═══════════════════════════════ -->
+    <div class="lesson" id="lesson-1">
+      <div class="lesson-tag">Lesson 2 of 8</div>
+      <h2 class="lesson-title">fMRI & Neuroimaging Basics</h2>
+      <p class="lesson-subtitle">Understand the brain signals we're measuring and why resting-state fMRI captures functional connectivity.</p>
+
+      <h3>What is fMRI?</h3>
+      <p>Functional Magnetic Resonance Imaging (fMRI) measures brain activity indirectly via the <strong>BOLD signal</strong> (Blood Oxygen Level Dependent). When neurons fire, local blood flow increases, changing the ratio of oxygenated to deoxygenated hemoglobin — and MRI detects this magnetic difference.</p>
+
+      <div class="callout callout-info">
+        <div class="callout-title">BOLD Signal Physics</div>
+        Oxygenated hemoglobin is diamagnetic; deoxygenated hemoglobin is paramagnetic. The MRI scanner detects T2* signal decay differences between these states. This gives us an indirect proxy for neural activity with ~2–6 second temporal resolution.
+      </div>
+
+      <h3>Resting-State vs Task fMRI</h3>
+      <div class="card-grid">
+        <div class="card">
+          <h4>Resting-State fMRI (rs-fMRI)</h4>
+          <p>Participant lies still, no task. We measure spontaneous BOLD fluctuations. Captures intrinsic functional organization — the "default mode" of the brain.</p>
+        </div>
+        <div class="card">
+          <h4>Task fMRI</h4>
+          <p>Participant performs a cognitive task (e.g., speech, working memory). Captures task-specific activations. <strong>Cannot be mixed with resting-state</strong> for training classifiers.</p>
+        </div>
+      </div>
+
+      <div class="callout callout-danger">
+        <div class="callout-title">Critical Bug Found in This Project</div>
+        Version v5-mixed accidentally combined resting-state subjects (COBRE, ds000030) with task-fMRI controls (ds004302 — speech paradigm). AUC dropped from 0.614 to 0.524. Fixing this paradigm mismatch (resting-state only) recovered AUC to 0.693.
+      </div>
+
+      <h3>Functional Connectivity (FC)</h3>
+      <p>The key insight: in psychiatric disorders, brain regions that normally synchronize their activity together show <em>dysconnectivity</em> — they fall out of sync. We measure this with Pearson correlation between ROI timeseries.</p>
+
+      <pre><code><span class="cm"># FC between two brain regions i and j:</span>
+FC[i, j] = pearsonr(timeseries_i, timeseries_j)
+
+<span class="cm"># With 116 ROIs (AAL atlas), we get:</span>
+<span class="cm"># Upper triangle only (no diagonal): 116×115/2 = 6,670 connections</span>
+<span class="cm"># Each subject → 6,670-dimensional feature vector</span>
+</code></pre>
+
+      <h3>Why FC Works for Psychiatric Disorders</h3>
+      <ul>
+        <li><strong>Schizophrenia:</strong> Reduced frontotemporal connectivity, disrupted default mode network (DMN), thalamo-cortical dysconnectivity</li>
+        <li><strong>Parkinson's:</strong> Impaired motor-cortico-striatal loops, reduced putamen-pallidum synchrony, cerebellar compensation</li>
+      </ul>
+
+      <h3>Datasets Used</h3>
+      <table>
+        <tr><th>Dataset</th><th>N</th><th>Modality</th><th>Use</th></tr>
+        <tr><td>COBRE</td><td>146 (74 HC, 72 SZ)</td><td>rs-fMRI 3T, TR=2s</td><td>Schizophrenia primary</td></tr>
+        <tr><td>ds000030 (UCLA)</td><td>180 (130 HC, 50 SZ)</td><td>rs-fMRI</td><td>Schizophrenia secondary</td></tr>
+        <tr><td>ds004392</td><td>58 PD patients</td><td>rs-fMRI</td><td>Parkinson's cases</td></tr>
+        <tr><td>ds004302</td><td>71 HC</td><td>task-fMRI (speech)</td><td>Parkinson's controls (with caution)</td></tr>
+      </table>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">Data Leakage Bug</div>
+        Original Parkinson's model used HC from ds004302 (speech task, one site) and PD from ds004392 (resting-state, another site). The model was learning site identity, not disease status. This is a <strong>site confound</strong> — a form of data leakage.
+      </div>
+
+      <div class="quiz-wrap">
+        <div class="quiz-question">Why does mixing task-fMRI controls with resting-state patients harm model performance?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="answer(this, false)">Task-fMRI data has worse signal-to-noise ratio</div>
+          <div class="quiz-option" onclick="answer(this, true)">FC patterns differ systematically between resting-state and task conditions, introducing a confound the model learns instead of disease signal</div>
+          <div class="quiz-option" onclick="answer(this, false)">Task-fMRI uses a different file format</div>
+          <div class="quiz-option" onclick="answer(this, false)">There are fewer timepoints in task scans</div>
+        </div>
+        <div class="quiz-feedback" id="qfb-1">
+          Correct! The model learns to distinguish "resting-state BOLD patterns" from "task-related BOLD patterns" — not healthy from schizophrenic. This caused AUC to drop from 0.614 to 0.524 when adding the task-fMRI ds004302 dataset.
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <div class="lesson-nav">
+          <button class="btn btn-ghost" onclick="navigate(-1)">← Prev</button>
+          <button class="btn btn-primary" onclick="navigate(1)">Next →</button>
+        </div>
+        <button class="complete-btn" onclick="markDone(1)">Mark Complete ✓</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ LESSON 2 ═══════════════════════════════ -->
+    <div class="lesson" id="lesson-2">
+      <div class="lesson-tag">Lesson 3 of 8</div>
+      <h2 class="lesson-title">AAL Atlas & Preprocessing Pipeline</h2>
+      <p class="lesson-subtitle">How raw 4D fMRI data is transformed into a clean 6,670-dimensional functional connectivity feature vector.</p>
+
+      <h3>The AAL-116 Atlas</h3>
+      <p>The Automated Anatomical Labeling (AAL) atlas parcellates the brain into <strong>116 regions of interest (ROIs)</strong>. Each ROI is a 3D mask in MNI152 standard space. The atlas is stored locally in <code>atlas_data/aal_SPM12/aal/ROI_MNI_V4.nii</code>.</p>
+
+      <pre><code><span class="cm"># Loading the local AAL atlas (no internet required)</span>
+_ATLAS_NII = Path(<span class="str">"atlas_data/aal_SPM12/aal/ROI_MNI_V4.nii"</span>)
+_ATLAS_TXT = Path(<span class="str">"atlas_data/aal_SPM12/aal/ROI_MNI_V4.txt"</span>)
+
+<span class="cm"># Creates NiftiLabelsMasker — resamples BOLD to atlas space</span>
+<span class="cm"># resampling_target='labels' preserves all 116 ROIs (critical!)</span>
+masker = <span class="cls">NiftiLabelsMasker</span>(
+    labels_img=str(_ATLAS_NII),
+    standardize=<span class="kw">True</span>,
+    resampling_target=<span class="str">'labels'</span>,  <span class="cm"># CRITICAL: don't lose ROIs</span>
+    memory=<span class="str">'nilearn_cache'</span>
+)</code></pre>
+
+      <div class="callout callout-info">
+        <div class="callout-title">Why resampling_target='labels'?</div>
+        If you resample the atlas to the BOLD volume's resolution instead of vice versa, tiny ROIs can disappear (their voxels get averaged away). Always resample BOLD to atlas space.
+      </div>
+
+      <h3>Full Preprocessing Pipeline</h3>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-num">1</div>
+          <div class="flow-body">
+            <strong>Load & Validate</strong>
+            <span>Load NIfTI → reject if already preprocessed (MNI space, mean-centered, z-scored)</span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">2</div>
+          <div class="flow-body">
+            <strong>Motion Correction / Resampling</strong>
+            <span>Resample to 4mm isotropic using <code>nilearn.image.resample_img</code></span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">3</div>
+          <div class="flow-body">
+            <strong>ROI Timeseries Extraction</strong>
+            <span>Apply AAL masker → output shape: <code>(n_timepoints, 116)</code></span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">4</div>
+          <div class="flow-body">
+            <strong>Detrending</strong>
+            <span>Remove linear drift with <code>scipy.signal.detrend</code></span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">5</div>
+          <div class="flow-body">
+            <strong>Bandpass Filter</strong>
+            <span>Butterworth filter: 0.01–0.1 Hz (removes scanner drift + cardiac/respiratory noise)</span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">6</div>
+          <div class="flow-body">
+            <strong>FC Matrix Computation</strong>
+            <span>Pairwise Pearson correlation → 116×116 matrix → upper triangle → 6,670 features</span>
+          </div>
+        </div>
+      </div>
+
+      <pre><code><span class="kw">def</span> <span class="fn">compute_fc_matrix</span>(self, roi_timeseries: np.ndarray) -> np.ndarray:
+    n_rois = roi_timeseries.shape[<span class="num">1</span>]  <span class="cm"># 116</span>
+    fc_matrix = np.zeros((n_rois, n_rois))
+
+    <span class="kw">for</span> i <span class="kw">in</span> range(n_rois):
+        <span class="kw">for</span> j <span class="kw">in</span> range(i, n_rois):
+            <span class="kw">if</span> i == j:
+                fc_matrix[i, j] = <span class="num">1.0</span>
+            <span class="kw">else</span>:
+                corr, _ = pearsonr(roi_timeseries[:, i], roi_timeseries[:, j])
+                fc_matrix[i, j] = corr
+                fc_matrix[j, i] = corr  <span class="cm"># symmetric</span>
+
+    <span class="cm"># Extract upper triangle (excluding diagonal): 6,670 values</span>
+    triu_indices = np.triu_indices(n_rois, k=<span class="num">1</span>)
+    <span class="kw">return</span> fc_matrix[triu_indices]  <span class="cm"># shape: (6670,)</span></code></pre>
+
+      <h3>Bandpass Filter Parameters</h3>
+      <table>
+        <tr><th>Parameter</th><th>Value</th><th>Rationale</th></tr>
+        <tr><td>High-pass</td><td>0.01 Hz</td><td>Remove slow scanner drift and physiological noise below neural frequencies</td></tr>
+        <tr><td>Low-pass</td><td>0.1 Hz</td><td>Remove high-frequency cardiac/respiratory artifacts</td></tr>
+        <tr><td>TR</td><td>2.0 s</td><td>Nyquist at 0.25 Hz — 0.1 Hz cutoff is safe</td></tr>
+        <tr><td>Filter type</td><td>Butterworth order 5</td><td>Maximally flat passband</td></tr>
+      </table>
+
+      <div class="quiz-wrap">
+        <div class="quiz-question">Why does the AAL preprocessor check if uploaded data is "already preprocessed" and reject it?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="answer(this, false)">To save computation time</div>
+          <div class="quiz-option" onclick="answer(this, false)">Because the model was trained on preprocessed data, double-preprocessing would corrupt features</div>
+          <div class="quiz-option" onclick="answer(this, true)">To prevent users from uploading MNI-space or z-scored data that would bypass the pipeline and produce invalid FC features</div>
+          <div class="quiz-option" onclick="answer(this, false)">BIDS format only allows raw data</div>
+        </div>
+        <div class="quiz-feedback" id="qfb-2">
+          Correct! The <code>PreprocessingDetector</code> checks voxel size (2mm → MNI space), mean centering, z-scoring, and template dimensions. Uploading already-processed data would produce meaningless FC features since the pipeline assumes raw native-space data.
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <div class="lesson-nav">
+          <button class="btn btn-ghost" onclick="navigate(-1)">← Prev</button>
+          <button class="btn btn-primary" onclick="navigate(1)">Next →</button>
+        </div>
+        <button class="complete-btn" onclick="markDone(2)">Mark Complete ✓</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ LESSON 3 ═══════════════════════════════ -->
+    <div class="lesson" id="lesson-3">
+      <div class="lesson-tag">Lesson 4 of 8</div>
+      <h2 class="lesson-title">Feature Selection</h2>
+      <p class="lesson-subtitle">Why reducing from 6,670 to 15 literature-curated FC pairs dramatically improved generalization.</p>
+
+      <h3>The Curse of Dimensionality</h3>
+      <p>With 326 subjects and 6,670 features, the data is severely underdetermined. A logistic regression with 6,670 inputs and 326 samples will overfit catastrophically. The model learns noise patterns specific to the training sites.</p>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">v2.0 Baseline: AUC 0.571</div>
+        Starting with all 2,110 features (after a LASSO pre-filter on 71 subjects), a logistic regression achieved near-random AUC. The model had too many degrees of freedom relative to sample size.
+      </div>
+
+      <h3>Literature-Based Feature Selection</h3>
+      <p>Instead of data-driven feature selection (which is susceptible to overfitting when N is small), the team selected <strong>15 specific ROI pairs</strong> identified in published schizophrenia meta-analyses:</p>
+
+      <table>
+        <tr><th>Brain Circuit</th><th>ROI Pair</th><th>Direction</th></tr>
+        <tr><td>Default Mode Network</td><td>PCC ↔ mPFC</td><td>Decreased</td></tr>
+        <tr><td>Frontotemporal</td><td>DLPFC ↔ STG (bilateral)</td><td>Decreased</td></tr>
+        <tr><td>Thalamo-cortical</td><td>Thalamus ↔ PFC</td><td>Decreased</td></tr>
+        <tr><td>ACC-DLPFC</td><td>ACC ↔ DLPFC</td><td>Decreased</td></tr>
+        <tr><td>Hippocampal-prefrontal</td><td>Hippocampus ↔ PFC</td><td>Decreased</td></tr>
+        <tr><td>Bilateral STG</td><td>L-STG ↔ R-STG</td><td>Variable</td></tr>
+      </table>
+
+      <pre><code><span class="cm"># Feature mask built from AAL ROI index pairs</span>
+<span class="cm"># Maps the 15 literature pairs to positions in the 6670-dim vector</span>
+SCHIZOPHRENIA_LITERATURE_PAIRS = [
+    (<span class="str">"Frontal_Mid_L"</span>, <span class="str">"Temporal_Sup_L"</span>),   <span class="cm"># DLPFC–STG left</span>
+    (<span class="str">"Frontal_Mid_R"</span>, <span class="str">"Temporal_Sup_R"</span>),   <span class="cm"># DLPFC–STG right</span>
+    (<span class="str">"Thalamus_L"</span>, <span class="str">"Frontal_Sup_L"</span>),       <span class="cm"># Thalamocortical left</span>
+    <span class="cm"># ... 12 more pairs ...</span>
+]
+
+<span class="cm"># feature_mask is a boolean array of shape (6670,)</span>
+<span class="cm"># True at positions corresponding to literature pairs</span>
+fc_selected = fc_features[feature_mask]  <span class="cm"># shape: (15,)</span></code></pre>
+
+      <h3>Impact on Model Performance</h3>
+      <table>
+        <tr><th>Version</th><th>Features</th><th>Model</th><th>Subjects</th><th>AUC</th></tr>
+        <tr><td>v2.0</td><td>2,110 (LASSO)</td><td>LR</td><td>71</td><td>0.571</td></tr>
+        <tr><td>v2.1</td><td>2,110</td><td>SVM</td><td>71</td><td>0.471 ↓</td></tr>
+        <tr><td style="color:var(--accent2)">v2.2</td><td style="color:var(--accent2)">15 (literature)</td><td style="color:var(--accent2)">LR</td><td style="color:var(--accent2)">71</td><td style="color:var(--accent2)">0.614 ↑</td></tr>
+        <tr><td>v5-REST</td><td>15 (literature)</td><td>LR</td><td>326</td><td>0.693 ↑</td></tr>
+        <tr><td style="color:var(--accent)">Ensemble</td><td style="color:var(--accent)">15 (literature)</td><td style="color:var(--accent)">LR+SVM+LGBM</td><td style="color:var(--accent)">326</td><td style="color:var(--accent)">0.718 ↑</td></tr>
+      </table>
+
+      <div class="callout callout-success">
+        <div class="callout-title">Why Literature Features Beat LASSO</div>
+        Literature features are deterministic — selected before any data is seen. No information leakage from the training set. LASSO on 71 subjects is unreliable: the regularization path is unstable at small N, and cross-validation picks noise peaks.
+      </div>
+
+      <h3>Two-Stage Feature Masking (Production)</h3>
+      <p>The checkpoint format stores two masks:</p>
+      <ol>
+        <li><code>feature_mask</code>: First-stage boolean mask — literature ROI pairs (applied to all 6,670 features)</li>
+        <li><code>second_mask</code>: Second-stage mask — optional ANOVA within-fold selection (v4 experiment only)</li>
+      </ol>
+
+      <pre><code><span class="cm"># FCMLPInference applies masks in sequence:</span>
+<span class="kw">if</span> self.feature_mask <span class="kw">is not None</span>:
+    fc_features = fc_features[:, self.feature_mask]    <span class="cm"># Stage 1: 6670 → 15</span>
+<span class="kw">if</span> self.second_mask <span class="kw">is not None</span>:
+    fc_features = fc_features[:, self.second_mask]     <span class="cm"># Stage 2: subset</span>
+<span class="kw">if</span> self.scaler <span class="kw">is not None</span>:
+    fc_features = self.scaler.transform(fc_features)   <span class="cm"># StandardScaler</span></code></pre>
+
+      <div class="quiz-wrap">
+        <div class="quiz-question">From v2.0 to v2.2, what was the single biggest contributor to AUC improvement (0.571 → 0.614)?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="answer(this, false)">Switching from Logistic Regression to SVM</div>
+          <div class="quiz-option" onclick="answer(this, true)">Replacing LASSO-selected features with 15 literature-curated FC pairs</div>
+          <div class="quiz-option" onclick="answer(this, false)">Adding more training subjects</div>
+          <div class="quiz-option" onclick="answer(this, false)">Using a deeper neural network</div>
+        </div>
+        <div class="quiz-feedback" id="qfb-3">
+          Correct! The key was switching from data-driven feature selection (unstable at N=71) to literature-curated FC pairs. Note that switching to SVM (v2.1) actually hurt AUC by going from 0.571 → 0.471. Literature features + LR was the winning combination.
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <div class="lesson-nav">
+          <button class="btn btn-ghost" onclick="navigate(-1)">← Prev</button>
+          <button class="btn btn-primary" onclick="navigate(1)">Next →</button>
+        </div>
+        <button class="complete-btn" onclick="markDone(3)">Mark Complete ✓</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ LESSON 4 ═══════════════════════════════ -->
+    <div class="lesson" id="lesson-4">
+      <div class="lesson-tag">Lesson 5 of 8</div>
+      <h2 class="lesson-title">Models & Training Pipeline</h2>
+      <p class="lesson-subtitle">From the FC-MLP neural network to the soft ensemble — how each model was designed, trained, and evaluated.</p>
+
+      <h3>The FC-MLP Architecture</h3>
+      <p>The base model is a simple MLP classifier. Despite its simplicity, it forms the inference backbone for all tasks.</p>
+
+      <pre><code><span class="kw">class</span> <span class="cls">FCMLP</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self,
+                 input_dim: int = <span class="num">6670</span>,   <span class="cm"># AAL 116 ROIs upper triangle</span>
+                 hidden_dims: list = [<span class="num">512</span>, <span class="num">256</span>],
+                 n_classes: int = <span class="num">2</span>,
+                 dropout: float = <span class="num">0.5</span>):
+        <span class="cm"># Builds: input → BatchNorm → ReLU → Dropout → ... → output</span>
+        layers = []
+        prev_dim = input_dim
+        <span class="kw">for</span> hidden_dim <span class="kw">in</span> hidden_dims:
+            layers.extend([
+                nn.<span class="cls">Linear</span>(prev_dim, hidden_dim),
+                nn.<span class="cls">BatchNorm1d</span>(hidden_dim),
+                nn.<span class="cls">ReLU</span>(),
+                nn.<span class="cls">Dropout</span>(dropout)
+            ])
+            prev_dim = hidden_dim
+        layers.append(nn.<span class="cls">Linear</span>(prev_dim, n_classes))
+        self.network = nn.<span class="cls">Sequential</span>(*layers)</code></pre>
+
+      <h3>Two Inference Backends</h3>
+      <p>The <code>FCMLPInference</code> wrapper supports two backends via a single checkpoint format:</p>
+
+      <div class="card-grid">
+        <div class="card">
+          <h4>PyTorch Backend</h4>
+          <p>Standard MLP neural network. Used for GNN experiments and deep feature learning. Checkpoint stores <code>model_state_dict</code> + <code>model_config</code>.</p>
+        </div>
+        <div class="card">
+          <h4>sklearn Backend</h4>
+          <p>SVM / Logistic Regression stored as pickled bytes inside a torch-saved dict. Final production model uses this. Identical output format to PyTorch backend.</p>
+        </div>
+      </div>
+
+      <pre><code><span class="cm"># Checkpoint detection logic (production model is sklearn backend):</span>
+checkpoint = torch.load(model_path, map_location=<span class="str">'cpu'</span>)
+self.model_backend = checkpoint.get(<span class="str">'model_backend'</span>, <span class="str">'pytorch'</span>)
+
+<span class="kw">if</span> self.model_backend == <span class="str">'sklearn'</span>:
+    self.sklearn_model = pickle.loads(checkpoint[<span class="str">'sklearn_model'</span>])
+    self.scaler = pickle.loads(checkpoint[<span class="str">'scaler'</span>])
+    <span class="cm"># ... feature masks, PCA ...</span></code></pre>
+
+      <h3>Model Comparison (Schizophrenia)</h3>
+      <table>
+        <tr><th>Model</th><th>AUC</th><th>Notes</th></tr>
+        <tr><td>Logistic Regression (ElasticNet)</td><td>0.693</td><td>Best single model, stable</td></tr>
+        <tr><td>SVM (RBF)</td><td>0.682</td><td>Comparable, slower inference</td></tr>
+        <tr><td>LGBM (gradient boosting)</td><td>0.671</td><td>Good on larger N</td></tr>
+        <tr><td>GNN</td><td>0.655</td><td>Graph-based, underperforms at N=326</td></tr>
+        <tr><td style="color:var(--accent)"><strong>Soft Ensemble (LR+SVM+LGBM)</strong></td><td style="color:var(--accent)"><strong>0.718</strong></td><td>Production model — averages probabilities</td></tr>
+      </table>
+
+      <h3>Cross-Validation Strategy</h3>
+      <p>With only 326 subjects, cross-validation design is critical to get unbiased estimates:</p>
+
+      <pre><code><span class="cm"># StratifiedKFold stratified on compound stratum:</span>
+<span class="cm"># stratum = label * n_sites + site_index</span>
+<span class="cm"># Ensures every fold has subjects from BOTH sites AND both classes</span>
+
+stratum = label_array * n_sites + site_index_array
+cv = <span class="cls">StratifiedKFold</span>(n_splits=<span class="num">5</span>, shuffle=<span class="kw">True</span>, random_state=<span class="num">42</span>)
+
+<span class="kw">for</span> fold, (train_idx, val_idx) <span class="kw">in</span> enumerate(cv.split(X, stratum)):
+    <span class="cm"># ComBat harmonization fitted on TRAIN only, applied to val</span>
+    X_train_h, X_val_h = combat_harmonize(X_train, X_val, sites_train, sites_val)
+    model.fit(X_train_h, y_train)
+    val_auc = roc_auc_score(y_val, model.predict_proba(X_val_h)[:, <span class="num">1</span>])</code></pre>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">Why Not GridSearchCV?</div>
+        At small N (326 subjects with 5-fold CV → 260 training, 66 validation), GridSearchCV's inner fold becomes unstable. The v2.2 experiment showed that fixed hyperparameters outperformed cross-validated hyperparameter search. Revisit with N>500.
+      </div>
+
+      <h3>The GNN Experiment (v6)</h3>
+      <p>The v6 experiment modeled functional connectivity as a graph: 116 nodes (ROIs), edges weighted by FC correlation strength. A Graph Convolutional Network was trained. Result: AUC 0.655 — worse than simple LR.</p>
+
+      <div class="callout callout-info">
+        <div class="callout-title">Why GNN Underperformed</div>
+        GNNs require more data to learn graph topology. At N=326, the extra capacity hurts. The 15 hand-picked literature edges already encode the right inductive bias. GNNs become competitive at N>1000.
+      </div>
+
+      <div class="quiz-wrap">
+        <div class="quiz-question">The production model checkpoint stores the sklearn model as pickled bytes inside a torch-saved dict. What is the main reason for this design decision?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="answer(this, false)">PyTorch models use too much memory</div>
+          <div class="quiz-option" onclick="answer(this, true)">It unifies the checkpoint format — FCMLPInference can load both PyTorch and sklearn models with the same loading code, and the feature masks/scaler are bundled alongside the model</div>
+          <div class="quiz-option" onclick="answer(this, false)">Pickle files are smaller than PyTorch state dicts</div>
+          <div class="quiz-option" onclick="answer(this, false)">sklearn models can't be saved any other way</div>
+        </div>
+        <div class="quiz-feedback" id="qfb-4">
+          Correct! The unified checkpoint format means the API server doesn't need to know which backend a task uses — <code>FCMLPInference</code> detects the backend from the <code>model_backend</code> key and routes accordingly. The feature mask, scaler, and class names are all bundled in one file.
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <div class="lesson-nav">
+          <button class="btn btn-ghost" onclick="navigate(-1)">← Prev</button>
+          <button class="btn btn-primary" onclick="navigate(1)">Next →</button>
+        </div>
+        <button class="complete-btn" onclick="markDone(4)">Mark Complete ✓</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ LESSON 5 ═══════════════════════════════ -->
+    <div class="lesson" id="lesson-5">
+      <div class="lesson-tag">Lesson 6 of 8</div>
+      <h2 class="lesson-title">Multi-Site Harmonization</h2>
+      <p class="lesson-subtitle">The ComBat algorithm removes scanner/site effects so the model learns disease signal, not acquisition differences.</p>
+
+      <h3>The Multi-Site Problem</h3>
+      <p>When subjects from different MRI scanners are pooled, scanner-specific effects dominate FC patterns. COBRE used a 3T Siemens Trio with TR=2s; ds000030 used different scanners. Without harmonization, the model could achieve high AUC simply by recognizing which site a subject came from.</p>
+
+      <div class="callout callout-danger">
+        <div class="callout-title">Site Effect = Data Leakage</div>
+        If training folds are balanced between sites but validation is one-site-only, you get inflated per-site metrics (COBRE AUC 0.811) but poor generalization (overall AUC 0.693 before ensembling). The model learns scanner fingerprints.
+      </div>
+
+      <h3>ComBat Harmonization</h3>
+      <p>ComBat (Johnson et al. 2007, extended for neuroimaging by Fortin et al.) models site effects as additive + multiplicative batch effects:</p>
+
+      <pre><code><span class="cm"># ComBat model for feature j, subject i from site s:</span>
+<span class="cm">#   X_ij = alpha_j + X_ij_true + gamma_sj + delta_sj * epsilon_ij</span>
+<span class="cm">#</span>
+<span class="cm"># gamma_sj = additive site effect (mean shift)</span>
+<span class="cm"># delta_sj = multiplicative site effect (variance scale)</span>
+<span class="cm">#</span>
+<span class="cm"># Harmonized feature: X_ij_harmonized = (X_ij - gamma_sj) / delta_sj</span>
+
+<span class="cm"># CRITICAL: Fit gamma/delta on TRAINING data only</span>
+gamma, delta = <span class="fn">fit_combat_params</span>(X_train, sites_train)
+
+<span class="cm"># Apply to both train AND validation using fitted params</span>
+X_train_h = <span class="fn">apply_combat</span>(X_train, sites_train, gamma, delta)
+X_val_h   = <span class="fn">apply_combat</span>(X_val,   sites_val,   gamma, delta)</code></pre>
+
+      <div class="callout callout-success">
+        <div class="callout-title">Train-Only Fitting (No Leakage)</div>
+        ComBat parameters must be estimated on training data only, then applied to validation. Fitting on the full dataset before splitting leaks test-set distribution information into training — a subtle but real form of data leakage.
+      </div>
+
+      <h3>Compound Stratum for StratifiedKFold</h3>
+      <p>Standard StratifiedKFold only balances classes. With two sites, you also need each fold to contain subjects from both sites. The solution: create a compound stratum encoding both class and site:</p>
+
+      <pre><code><span class="cm"># site_index: 0 = COBRE, 1 = ds000030</span>
+<span class="cm"># label:      0 = HC,    1 = SZ</span>
+stratum = label_array * n_sites + site_index_array
+<span class="cm"># Values: 0 (HC+COBRE), 1 (HC+ds000030), 2 (SZ+COBRE), 3 (SZ+ds000030)</span>
+
+cv = <span class="cls">StratifiedKFold</span>(n_splits=<span class="num">5</span>)
+<span class="cm"># This guarantees every fold has all 4 (site, class) combinations</span></code></pre>
+
+      <h3>Per-Site Accuracy Breakdown</h3>
+      <p>After each fold, the v5 experiment computed site-specific metrics to detect if harmonization was working:</p>
+      <table>
+        <tr><th>Site</th><th>AUC (with harmonization)</th></tr>
+        <tr><td>COBRE</td><td>0.811</td></tr>
+        <tr><td>ds000030 (UCLA)</td><td>~0.61</td></tr>
+        <tr><td><strong>Combined</strong></td><td><strong>0.693</strong></td></tr>
+      </table>
+
+      <div class="callout callout-info">
+        <div class="callout-title">Why Per-Site AUC Differs</div>
+        COBRE subjects have schizophrenia as primary diagnosis; ds000030 is a multi-disorder cohort (BIPOLAR and ADHD cases were dropped, leaving a heterogeneous HC pool). The schizophrenia signal is cleaner in COBRE.
+      </div>
+
+      <div class="quiz-wrap">
+        <div class="quiz-question">Why must ComBat harmonization parameters be estimated on training data only, not on the full dataset?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="answer(this, false)">Training data has higher quality MRI scans</div>
+          <div class="quiz-option" onclick="answer(this, false)">The ComBat algorithm is too slow to run on all subjects</div>
+          <div class="quiz-option" onclick="answer(this, true)">Fitting on the full dataset uses validation subjects' site statistics to transform training features — leaking test-set distribution into the model's training environment</div>
+          <div class="quiz-option" onclick="answer(this, false)">Validation subjects from different sites confuse the estimation</div>
+        </div>
+        <div class="quiz-feedback" id="qfb-5">
+          Correct! This is a subtle but critical form of data leakage called "preprocessing leakage." The validation subjects contribute to the gamma/delta estimates, meaning the transformation applied to training features was influenced by test data. Always fit normalization/harmonization on train-only.
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <div class="lesson-nav">
+          <button class="btn btn-ghost" onclick="navigate(-1)">← Prev</button>
+          <button class="btn btn-primary" onclick="navigate(1)">Next →</button>
+        </div>
+        <button class="complete-btn" onclick="markDone(5)">Mark Complete ✓</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ LESSON 6 ═══════════════════════════════ -->
+    <div class="lesson" id="lesson-6">
+      <div class="lesson-tag">Lesson 7 of 8</div>
+      <h2 class="lesson-title">Explainability & SHAP</h2>
+      <p class="lesson-subtitle">Two complementary explanation strategies: literature-based rule matching and gradient/SHAP-based model introspection.</p>
+
+      <h3>The Dual Explanation Strategy</h3>
+      <div class="card-grid">
+        <div class="card">
+          <h4>Literature Patterns</h4>
+          <p>Rule-based: check if known dysconnectivity circuits are anomalous in this patient. Clinically grounded, interpretable by neurologists.</p>
+        </div>
+        <div class="card">
+          <h4>Model Evidence (SHAP / Gradient)</h4>
+          <p>Data-driven: which FC features most influenced the model's prediction. Validates or challenges the literature rules.</p>
+        </div>
+      </div>
+
+      <h3>Literature Pattern Detection</h3>
+      <p>The <code>SchizophreniaFCExplainer</code> encodes known dysconnectivities as <code>FCPattern</code> dataclasses:</p>
+
+      <pre><code><span class="kw">@dataclass</span>
+<span class="kw">class</span> <span class="cls">FCPattern</span>:
+    name: str
+    roi_pair: Tuple[str, str]          <span class="cm"># e.g., ("DLPFC", "STG")</span>
+    roi_indices: Tuple[int, int]       <span class="cm"># indices in 116-ROI AAL</span>
+    expected_change: str               <span class="cm"># 'decreased', 'increased'</span>
+    disorder: str
+    reference: str                     <span class="cm"># literature citation</span>
+    clinical_relevance: str
+    threshold_zscore: float = <span class="num">2.0</span>     <span class="cm"># flag if |z| > 2</span>
+
+<span class="cm"># Checking a pattern against a patient's FC matrix:</span>
+patient_fc = fc_matrix[roi_i, roi_j]       <span class="cm"># single correlation value</span>
+population_mean, population_std = ...      <span class="cm"># from training set</span>
+z_score = (patient_fc - population_mean) / population_std
+is_flagged = abs(z_score) > pattern.threshold_zscore</code></pre>
+
+      <h3>Gradient-Based Importance</h3>
+      <p>For the PyTorch FCMLP backend, gradients of the output with respect to FC features identify which connections the model relies on:</p>
+
+      <pre><code>model.eval()
+fc_tensor = torch.<span class="cls">FloatTensor</span>(fc_features).requires_grad_(<span class="kw">True</span>)
+logits = model(fc_tensor)
+<span class="cm"># Backprop from the disease class output</span>
+logits[<span class="num">0</span>, disease_class].backward()
+
+<span class="cm"># Gradient × input = contribution (Integrated Gradients style)</span>
+importance = fc_tensor.grad.abs() * fc_tensor.abs()
+top_connections = importance.topk(<span class="num">10</span>)</code></pre>
+
+      <h3>SHAP Values (TreeExplainer / KernelExplainer)</h3>
+      <p>For sklearn models (LR, SVM, LGBM), SHAP provides exact Shapley values:</p>
+
+      <pre><code><span class="kw">import</span> shap
+
+<span class="cm"># For LGBM — TreeExplainer is exact and fast</span>
+explainer = shap.<span class="cls">TreeExplainer</span>(lgbm_model)
+shap_values = explainer.shap_values(fc_selected)  <span class="cm"># shape: (1, 15)</span>
+
+<span class="cm"># For LR — LinearExplainer</span>
+explainer = shap.<span class="cls">LinearExplainer</span>(lr_model, X_background)
+shap_values = explainer.shap_values(fc_selected)
+
+<span class="cm"># Top contributing connections:</span>
+top_idx = np.argsort(np.abs(shap_values[<span class="num">0</span>]))[::-<span class="num">1</span>][:<span class="num">5</span>]</code></pre>
+
+      <h3>Report Structure</h3>
+      <p>The final clinical report has three sections, each with a different explanation source:</p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-num">1</div>
+          <div class="flow-body">
+            <strong>ML Model Prediction</strong>
+            <span>Predicted class + softmax probabilities + overall confidence</span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">2</div>
+          <div class="flow-body">
+            <strong>Model Explainability</strong>
+            <span>SHAP / gradient importance — top 10 FC connections the model used</span>
+          </div>
+        </div>
+        <div class="flow-connector"><div class="flow-arrow">↓</div></div>
+        <div class="flow-step">
+          <div class="flow-num">3</div>
+          <div class="flow-body">
+            <strong>Literature Patterns</strong>
+            <span>Which known dysconnectivity circuits are anomalous in this patient</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-success">
+        <div class="callout-title">Clinical Value of Dual Explanations</div>
+        When model evidence (SHAP) overlaps with literature patterns, it increases clinical trust. When they diverge, it surfaces candidates for new biomarker discovery — circuits the model uses that literature hasn't yet validated.
+      </div>
+
+      <div class="quiz-wrap">
+        <div class="quiz-question">What does it mean when SHAP values and literature pattern flags agree for a patient?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="answer(this, false)">The model has overfit to the training set</div>
+          <div class="quiz-option" onclick="answer(this, true)">The model is using clinically validated brain circuits as evidence, increasing confidence in the prediction's reliability</div>
+          <div class="quiz-option" onclick="answer(this, false)">The SHAP explainer has a bug</div>
+          <div class="quiz-option" onclick="answer(this, false)">The patient definitely has the disease</div>
+        </div>
+        <div class="quiz-feedback" id="qfb-6">
+          Correct! When the model's data-driven features (SHAP) align with what neuroscience literature says should be disrupted (literature patterns), it validates both the model and the prediction. This cross-validation between model evidence and prior knowledge is a key design feature for clinical trustworthiness.
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <div class="lesson-nav">
+          <button class="btn btn-ghost" onclick="navigate(-1)">← Prev</button>
+          <button class="btn btn-primary" onclick="navigate(1)">Next →</button>
+        </div>
+        <button class="complete-btn" onclick="markDone(6)">Mark Complete ✓</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ LESSON 7 ═══════════════════════════════ -->
+    <div class="lesson" id="lesson-7">
+      <div class="lesson-tag">Lesson 8 of 8</div>
+      <h2 class="lesson-title">API, Frontend & Docker</h2>
+      <p class="lesson-subtitle">The production architecture: FastAPI async backend, React frontend, and Docker Compose deployment.</p>
+
+      <h3>FastAPI Backend Architecture</h3>
+      <p>The backend uses <strong>lazy loading</strong> — task components (preprocessor, model, explainer) are loaded on first use and cached in-memory. This avoids loading all models at startup, which could take minutes.</p>
+
+      <pre><code><span class="cm"># Lazy-load + cache pattern</span>
+_task_components = {}  <span class="cm"># dict: task_name → {preprocessor, model, explainer}</span>
+
+<span class="kw">def</span> <span class="fn">get_task_components</span>(task_name: str) -> Dict:
+    <span class="kw">if</span> task_name <span class="kw">in</span> _task_components:
+        <span class="kw">return</span> _task_components[task_name]  <span class="cm"># Cache hit</span>
+
+    config = <span class="fn">get_task_config</span>(task_name)  <span class="cm"># Load from registry.json</span>
+
+    <span class="cm"># Dynamically import preprocessor, model, explainer via importlib</span>
+    preprocessor_module = importlib.<span class="fn">import_module</span>(config[<span class="str">'preprocessor_module'</span>])
+    PreprocessorClass = getattr(preprocessor_module, config[<span class="str">'preprocessor_class'</span>])
+    components[<span class="str">'preprocessor'</span>] = <span class="cls">PreprocessorClass</span>()
+
+    _task_components[task_name] = components
+    <span class="kw">return</span> components</code></pre>
+
+      <h3>Adding a New Disease Task</h3>
+      <p>The plug-and-play architecture means adding a new task requires 5 steps:</p>
+      <ol>
+        <li>Create model in <code>src/models/</code></li>
+        <li>Add training script in <code>src/train/experiments/&lt;task_name&gt;/</code></li>
+        <li>Create explainer in <code>src/inference/&lt;task&gt;_explainer.py</code></li>
+        <li>Register in <code>src/api/task_registry.py</code></li>
+        <li>Train model, save to <code>models/&lt;task_name&gt;/</code>, update <code>models/registry.json</code></li>
+      </ol>
+
+      <h3>Async Job Processing</h3>
+      <p>fMRI preprocessing takes 30–120 seconds. The API uses FastAPI's <code>BackgroundTasks</code> for non-blocking processing:</p>
+
+      <pre><code><span class="kw">@app</span>.post(<span class="str">"/api/upload"</span>)
+<span class="kw">async def</span> <span class="fn">upload_fmri</span>(background_tasks: <span class="cls">BackgroundTasks</span>, file: <span class="cls">UploadFile</span>):
+    job_id = str(uuid.<span class="fn">uuid4</span>())
+    <span class="cm"># Save file immediately, return job_id</span>
+    background_tasks.<span class="fn">add_task</span>(process_fmri, job_id, file_path, task)
+    <span class="kw">return</span> <span class="cls">PredictionResponse</span>(job_id=job_id, status=<span class="str">"queued"</span>)
+
+<span class="cm"># Client polls until complete:</span>
+<span class="kw">@app</span>.get(<span class="str">"/api/status/{job_id}"</span>)
+<span class="kw">async def</span> <span class="fn">get_status</span>(job_id: str):
+    <span class="kw">return</span> job_status[job_id]  <span class="cm"># {status, progress, message}</span></code></pre>
+
+      <h3>Docker Compose Architecture</h3>
+      <div class="arch-row" style="grid-template-columns: 1fr 1fr 1fr;">
+        <div class="arch-box">
+          <strong>Frontend</strong><br/>React + Vite<br/><code>:3000</code>
+        </div>
+        <div class="arch-box">
+          <strong>Nginx</strong><br/>Reverse proxy<br/><code>:80</code>
+        </div>
+        <div class="arch-box">
+          <strong>Backend</strong><br/>FastAPI + Uvicorn<br/><code>:8000</code>
+        </div>
+      </div>
+      <div class="arch-arrow">↕ /api/* proxied to :8000 | / served from :3000</div>
+
+      <pre><code><span class="cm"># docker-compose.yml structure:</span>
+<span class="cm"># services:</span>
+<span class="cm">#   backend: Dockerfile.backend (FastAPI, uvicorn, port 8000)</span>
+<span class="cm">#   frontend: Dockerfile.frontend (React build + nginx serve, port 3000)</span>
+<span class="cm">#   nginx: nginx.conf routes /api/* → backend, /* → frontend</span></code></pre>
+
+      <h3>Model Git Strategy</h3>
+      <p>All trained models are tracked in git (total 13.3 MB — under GitHub's 50 MB file limit):</p>
+      <table>
+        <tr><th>Model</th><th>Size</th><th>Backend</th></tr>
+        <tr><td>schizophrenia_fmri/fc_mlp.pth</td><td>4.7 MB</td><td>sklearn ensemble</td></tr>
+        <tr><td>parkinson_fmri/fc_mlp.pth</td><td>8.6 MB</td><td>sklearn XGB</td></tr>
+        <tr><td><strong>Total</strong></td><td><strong>13.3 MB</strong></td><td></td></tr>
+      </table>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">Never Add models/*.pth to .gitignore</div>
+        The project learned this the hard way — losing trained models on clone. If models exceed 50 MB in future, switch to Git LFS rather than gitignoring them.
+      </div>
+
+      <h3>API Endpoints Summary</h3>
+      <table>
+        <tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr>
+        <tr><td>GET</td><td><code>/health</code></td><td>Health check + loaded tasks</td></tr>
+        <tr><td>GET</td><td><code>/tasks</code></td><td>List available tasks</td></tr>
+        <tr><td>POST</td><td><code>/api/upload</code></td><td>Upload NIfTI, start job</td></tr>
+        <tr><td>GET</td><td><code>/api/status/{id}</code></td><td>Poll job progress</td></tr>
+        <tr><td>GET</td><td><code>/api/results/{id}</code></td><td>Get full results</td></tr>
+        <tr><td>DELETE</td><td><code>/api/jobs/{id}</code></td><td>Clean up job data</td></tr>
+        <tr><td>POST</td><td><code>/api/reload/{task}</code></td><td>Hot-reload model without restart</td></tr>
+      </table>
+
+      <div class="quiz-wrap">
+        <div class="quiz-question">Why does the API use a background task + job polling pattern instead of blocking on the fMRI processing?</div>
+        <div class="quiz-options">
+          <div class="quiz-option" onclick="answer(this, false)">FastAPI doesn't support synchronous endpoints</div>
+          <div class="quiz-option" onclick="answer(this, true)">fMRI preprocessing takes 30–120 seconds; a blocking HTTP request would time out in most clients and block the server from handling other requests</div>
+          <div class="quiz-option" onclick="answer(this, false)">Background tasks use less memory</div>
+          <div class="quiz-option" onclick="answer(this, false)">This pattern is required by BIDS specification</div>
+        </div>
+        <div class="quiz-feedback" id="qfb-7">
+          Correct! The async pattern lets the server immediately return a job_id (200 OK), continue accepting other uploads, and let the client poll /api/status/{id} at its own pace. This is the standard design for long-running ML inference services.
+        </div>
+      </div>
+
+      <div class="callout callout-success">
+        <div class="callout-title">Course Complete!</div>
+        You've covered the full stack: neuroimaging fundamentals → fMRI preprocessing → literature feature selection → model training → multi-site harmonization → explainability → production deployment. This system represents real research-grade ML engineering for clinical neuroimaging.
+      </div>
+
+      <div class="lesson-footer">
+        <div class="lesson-nav">
+          <button class="btn btn-ghost" onclick="navigate(-1)">← Prev</button>
+          <button class="btn btn-primary" disabled>Course Complete</button>
+        </div>
+        <button class="complete-btn" onclick="markDone(7)" id="finalComplete">Mark Complete ✓</button>
+      </div>
+    </div>
+
+  </div><!-- /#content -->
+</div><!-- /#main -->
+
+<script>
+  const TOTAL = 8;
+  let currentLesson = 0;
+  const done = new Set();
+
+  const titles = [
+    "System Overview",
+    "fMRI & Neuroimaging Basics",
+    "AAL Atlas & Preprocessing",
+    "Feature Selection",
+    "Models & Training Pipeline",
+    "Multi-Site Harmonization",
+    "Explainability & SHAP",
+    "API, Frontend & Docker"
+  ];
+
+  function showLesson(idx) {
+    document.querySelectorAll('.lesson').forEach(l => l.classList.remove('active'));
+    document.getElementById('lesson-' + idx).classList.add('active');
+
+    document.querySelectorAll('.nav-item').forEach((el, i) => {
+      el.classList.toggle('active', i === idx);
+    });
+
+    document.getElementById('breadcrumbTitle').textContent = titles[idx];
+    document.getElementById('prevBtn').disabled = idx === 0;
+    document.getElementById('nextBtn').disabled = idx === TOTAL - 1;
+
+    currentLesson = idx;
+    window.scrollTo(0, 0);
+  }
+
+  function navigate(dir) {
+    const next = currentLesson + dir;
+    if (next >= 0 && next < TOTAL) showLesson(next);
+  }
+
+  function markDone(idx) {
+    done.add(idx);
+    const navItems = document.querySelectorAll('.nav-item');
+    navItems[idx].classList.add('done');
+    navItems[idx].querySelector('.nav-dot').style.background = 'var(--accent2)';
+
+    const btn = document.querySelector('#lesson-' + idx + ' .complete-btn');
+    if (btn) { btn.classList.add('done'); btn.textContent = 'Completed ✓'; }
+
+    const fill = Math.round((done.size / TOTAL) * 100);
+    document.getElementById('progressFill').style.width = fill + '%';
+    document.getElementById('progressLabel').textContent = done.size + ' / ' + TOTAL + ' complete';
+  }
+
+  function answer(el, correct) {
+    const wrap = el.closest('.quiz-wrap');
+    if (wrap.dataset.answered) return;
+    wrap.dataset.answered = '1';
+
+    const opts = wrap.querySelectorAll('.quiz-option');
+    opts.forEach(o => o.style.pointerEvents = 'none');
+    el.classList.add(correct ? 'correct' : 'wrong');
+
+    if (!correct) {
+      opts.forEach(o => { if (o !== el) o.style.opacity = '0.5'; });
+    }
+
+    const lessonEl = el.closest('.lesson');
+    const lessonIdx = parseInt(lessonEl.id.replace('lesson-', ''));
+    const fb = document.getElementById('qfb-' + lessonIdx);
+    if (fb) fb.classList.add('show');
+  }
+
+  // Nav item clicks
+  document.querySelectorAll('.nav-item').forEach((el, idx) => {
+    el.addEventListener('click', () => showLesson(idx));
+  });
+
+  showLesson(0);
+</script>
+</body>
+</html>
