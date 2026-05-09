@@ -83,6 +83,9 @@ from src.train.data_loading import (
 )
 from src.train.training_utils import set_all_seeds, compute_class_weights
 
+# Project root: src/train/experiments/schizophrenia_fmri/v5_multisite.py → 5 levels up
+PROJECT_ROOT = Path(__file__).parent.parent.parent.parent.parent
+
 
 # ---------------------------------------------------------------------------
 # Dataset configs

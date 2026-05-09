@@ -188,9 +188,11 @@ class AALPreprocessor(BasePreprocessor):
         self._analysis_count = 0
         self._cache_cleanup_interval = 10
 
+        # standardize='zscore_sample' uses sample std (ddof=1), which is correct.
+        # The legacy standardize=True used population std and is deprecated in nilearn 0.13+.
         self.masker = NiftiLabelsMasker(
             labels_img=str(atlas_nii),
-            standardize=self.standardize,
+            standardize='zscore_sample' if self.standardize else False,
             resampling_target='labels',  # preserves all 116 ROIs
             memory=cache_dir,
             verbose=0
