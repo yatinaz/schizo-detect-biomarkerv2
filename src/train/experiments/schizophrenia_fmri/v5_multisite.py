@@ -62,9 +62,6 @@ if hasattr(sys.stderr, 'reconfigure'):
 
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).parent.parent.parent.parent.parent
-sys.path.append(str(PROJECT_ROOT))
-
 import numpy as np
 import torch
 from sklearn.svm import SVC
@@ -344,6 +341,36 @@ def apply_literature_selection_2110(fc_features: np.ndarray):
 
 
 # ---------------------------------------------------------------------------
+# Youden's J threshold selection
+# ---------------------------------------------------------------------------
+
+def _youden_threshold(y_true: np.ndarray, y_prob: np.ndarray) -> float:
+    """
+    Find the decision threshold that maximises Youden's J statistic:
+        J = sensitivity + specificity - 1  (= TPR - FPR)
+
+    Fitted on the training fold only and applied to validation, so there
+    is no leakage. This corrects the 0.5 bias toward the majority class
+    that is common with imbalanced datasets.
+
+    Ref: Youden WJ (1950) Cancer 3(1):32-35.
+         Fluss et al. (2005) Biometrical Journal 47(4):458-472.
+
+    Args:
+        y_true: binary labels for the training fold
+        y_prob: predicted probabilities for class 1 on the training fold
+
+    Returns:
+        Optimal threshold in [0, 1]
+    """
+    from sklearn.metrics import roc_curve
+    fpr, tpr, thresholds = roc_curve(y_true, y_prob)
+    j_scores = tpr - fpr
+    best_idx = int(np.argmax(j_scores))
+    return float(thresholds[best_idx])
+
+
+# ---------------------------------------------------------------------------
 # Per-fold pipeline
 # ---------------------------------------------------------------------------
 
@@ -397,11 +424,15 @@ def _run_one_fold(
         random_state=SEED,
     )
     lr.fit(X_tr_s, y_tr)
-    lr_preds = lr.predict(X_va_s)
     lr_probs = lr.predict_proba(X_va_s)[:, 1]
     lr_auc   = roc_auc_score(y_va, lr_probs) if len(np.unique(y_va)) > 1 else 0.5
+    # Youden's J: threshold that maximises sensitivity + specificity - 1
+    # Ref: Youden (1950) Cancer 3(1):32-35. Avoids the 0.5 bias toward majority class.
+    lr_thresh = _youden_threshold(y_tr, lr.predict_proba(X_tr_s)[:, 1])
+    lr_preds  = (lr_probs >= lr_thresh).astype(int)
     fold_out['lr'] = {
-        'model': lr,
+        'model':     lr,
+        'threshold': lr_thresh,
         'acc':   accuracy_score(y_va, lr_preds),
         'auc':   lr_auc,
         'preds': lr_preds,
@@ -418,11 +449,13 @@ def _run_one_fold(
         probability=True, random_state=SEED,
     )
     svm.fit(X_tr_s, y_tr)
-    svm_preds = svm.predict(X_va_s)
     svm_probs = svm.predict_proba(X_va_s)[:, 1]
     svm_auc   = roc_auc_score(y_va, svm_probs) if len(np.unique(y_va)) > 1 else 0.5
+    svm_thresh = _youden_threshold(y_tr, svm.predict_proba(X_tr_s)[:, 1])
+    svm_preds  = (svm_probs >= svm_thresh).astype(int)
     fold_out['svm'] = {
-        'model': svm,
+        'model':     svm,
+        'threshold': svm_thresh,
         'acc':   accuracy_score(y_va, svm_preds),
         'auc':   svm_auc,
         'preds': svm_preds,
@@ -465,8 +498,11 @@ def _run_one_fold(
         xgb_preds = xgb_clf.predict(X_va_s2)
         xgb_probs = xgb_clf.predict_proba(X_va_s2)[:, 1]
         xgb_auc   = roc_auc_score(y_va, xgb_probs) if len(np.unique(y_va)) > 1 else 0.5
+        xgb_thresh = _youden_threshold(y_tr, xgb_clf.predict_proba(X_tr_s2)[:, 1])
+        xgb_preds  = (xgb_probs >= xgb_thresh).astype(int)
         fold_out['xgb'] = {
-            'model': xgb_clf,
+            'model':     xgb_clf,
+            'threshold': xgb_thresh,
             'acc':   accuracy_score(y_va, xgb_preds),
             'auc':   xgb_auc,
             'preds': xgb_preds,
@@ -493,11 +529,13 @@ def _run_one_fold(
                 lgb.log_evaluation(-1),
             ],
         )
-        lgbm_preds = lgbm_clf.predict(X_va_s2)
         lgbm_probs = lgbm_clf.predict_proba(X_va_s2)[:, 1]
         lgbm_auc   = roc_auc_score(y_va, lgbm_probs) if len(np.unique(y_va)) > 1 else 0.5
+        lgbm_thresh = _youden_threshold(y_tr, lgbm_clf.predict_proba(X_tr_s2)[:, 1])
+        lgbm_preds  = (lgbm_probs >= lgbm_thresh).astype(int)
         fold_out['lgbm'] = {
-            'model': lgbm_clf,
+            'model':     lgbm_clf,
+            'threshold': lgbm_thresh,
             'acc':   accuracy_score(y_va, lgbm_preds),
             'auc':   lgbm_auc,
             'preds': lgbm_preds,
@@ -906,6 +944,7 @@ class V5MultisiteExperiment:
             'second_mask':    anova_mask_trivial.tolist(), # stage 2: trivial pass-through
             'combat_params':  pickle.dumps(combat_params), # site harmonization
             'class_names':    ['healthy', 'schizophrenia'],
+            'decision_threshold': best_fold[best_tag].get('threshold', 0.5),
             'model_config': {
                 'model_type': best_tag.upper(),
                 'n_classes':  2,

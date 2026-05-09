@@ -158,6 +158,11 @@ class FCMLPInference:
             model_config = checkpoint.get('model_config', {})
             self.n_classes = model_config.get('n_classes', 2)
 
+            # Youden's J threshold stored at training time; fall back to 0.5
+            self.decision_threshold = float(
+                checkpoint.get('decision_threshold', 0.5)
+            )
+
             if 'class_names' in checkpoint:
                 self.class_names = checkpoint['class_names']
             elif class_names is not None:
@@ -176,6 +181,7 @@ class FCMLPInference:
         # ── PYTORCH BACKEND ───────────────────────────────────────────────
         else:
             self.sklearn_model = None
+            self.decision_threshold = 0.5  # PyTorch path uses argmax, threshold unused
 
             if isinstance(checkpoint, dict) and 'model_config' in checkpoint:
                 model_config = checkpoint['model_config']
@@ -279,7 +285,9 @@ class FCMLPInference:
                 fc_features = self.pca.transform(fc_features)
 
             probs_np = self.sklearn_model.predict_proba(fc_features)[0]
-            pred_class = int(np.argmax(probs_np))
+            # Use Youden's J threshold if stored in checkpoint, else 0.5
+            threshold = getattr(self, 'decision_threshold', 0.5)
+            pred_class = 1 if probs_np[1] >= threshold else 0
 
         # ── PYTORCH PATH ─────────────────────────────────────────────────
         else:
