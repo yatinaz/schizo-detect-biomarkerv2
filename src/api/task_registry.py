@@ -45,7 +45,10 @@ TASK_REGISTRY = {
         'explainer_module': 'inference.parkinson_fc_explainer',
         'classes': ['healthy', 'parkinson'],
         'status': 'production',  # Model trained: 100% test accuracy, 1.0 AUC (Jan 19, 2026)
-        'enabled': True
+        'enabled': True,
+        'warnings': [
+            "HC training data includes task-fMRI subjects (ds004302); model performance may be inflated. Treat Parkinson's predictions as preliminary only."
+        ]
     },
     
     'parkinson_mri': {

@@ -9,10 +9,6 @@ from pathlib import Path
 from datetime import datetime
 import time
 
-# Set up paths
-PROJECT_ROOT = Path(__file__).parent.parent.parent.parent
-sys.path.append(str(PROJECT_ROOT))
-
 import torch
 import numpy as np
 from sklearn.metrics import classification_report, confusion_matrix, roc_auc_score
@@ -299,11 +295,33 @@ class V1BaselineExperiment(BaseExperiment):
         splits: Dict
     ) -> str:
         """Save model checkpoint and evaluation results"""
+        import subprocess
+        import hashlib
+        from datetime import datetime, timezone
+        
         models_dir = PROJECT_ROOT / "models"
         models_dir.mkdir(exist_ok=True)
         
         version_str = f"v1.0-baseline-{int(time.time())}"
         model_path = models_dir / f"fc_mlp_{version_str}.pth"
+        
+        # Get git commit hash
+        try:
+            git_commit = subprocess.check_output(
+                ['git', 'rev-parse', 'HEAD'], 
+                stderr=subprocess.DEVNULL
+            ).decode().strip()
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            git_commit = "unknown"
+        
+        # Compute dataset fingerprint (MD5 of sorted subject IDs)
+        all_subject_ids = list(splits.get('subject_ids', []))
+        if not all_subject_ids:
+            all_subject_ids = [f"subject_{i}" for i in range(len(splits.get('X_train', []) or []))]
+        sorted_ids = sorted(all_subject_ids)
+        dataset_fingerprint = hashlib.md5(
+            ','.join(sorted_ids).encode()
+        ).hexdigest()
         
         # Save checkpoint
         checkpoint = {
@@ -313,7 +331,10 @@ class V1BaselineExperiment(BaseExperiment):
                 'hidden_dims': self.config['architecture']['hidden_dims'],
                 'n_classes': 2,
                 'dropout': self.config['architecture']['dropout']
-            }
+            },
+            'git_commit': git_commit,
+            'dataset_fingerprint': dataset_fingerprint,
+            'training_timestamp': datetime.now(timezone.utc).isoformat()
         }
         torch.save(checkpoint, model_path)
         print(f"  ✓ Model weights saved: {model_path}")

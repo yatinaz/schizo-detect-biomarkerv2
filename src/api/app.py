@@ -3,7 +3,7 @@ FastAPI Backend for Multi-Task Neuro-Biomarker Detection System
 Supports: Schizophrenia fMRI, Parkinson's fMRI, Parkinson's MRI (future)
 """
 
-from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks, Form
+from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks, Form, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -15,18 +15,30 @@ import logging
 import json
 from datetime import datetime
 import importlib
-
-# Import our modules
-import sys
-sys.path.append(str(Path(__file__).parent.parent))
+import time
+import traceback
 
 from preprocessing.aal_preprocessor import AALPreprocessor, validate_bids_structure
 from models.fc_mlp import FCMLPInference
 from models.model_registry import ModelRegistry
 from api.task_registry import get_task_config, list_available_tasks, is_task_ready
+from api.logging_config import get_logger
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+# Configure structlog
+from api.logging_config import configure_logging
+configure_logging()
+logger = get_logger(__name__)
+
+# Prometheus metrics
+from prometheus_fastapi_instrumentator import Instrumentator
+from prometheus_client import Histogram
+
+# Custom histogram for inference confidence
+inference_confidence = Histogram(
+    'inference_confidence',
+    'Model confidence score on predictions',
+    buckets=[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+)
 
 # Initialize FastAPI
 app = FastAPI(
@@ -34,6 +46,9 @@ app = FastAPI(
     description="Multi-task system: Schizophrenia (fMRI), Parkinson's (fMRI/MRI)",
     version="2.0.0"
 )
+
+# Instrument FastAPI app — must come after app is defined
+Instrumentator().instrument(app).expose(app)
 
 # CORS middleware for React frontend
 app.add_middleware(
@@ -49,6 +64,30 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["*"],
 )
+
+
+# Request logging middleware
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Log every request with task, method, path, status_code, duration_ms, request_id"""
+    request_id = str(uuid.uuid4())
+    task = request.query_params.get('task', 'unknown')
+    
+    start_time = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = (time.perf_counter() - start_time) * 1000
+    
+    logger.info(
+        "request_completed",
+        task=task,
+        method=request.method,
+        path=request.url.path,
+        status_code=response.status_code,
+        duration_ms=round(duration_ms, 2),
+        request_id=request_id
+    )
+    
+    return response
 
 # Global instances
 UPLOAD_DIR = Path("uploads")
@@ -206,10 +245,11 @@ async def list_tasks():
                 'status': config['status'],
                 'enabled': config['enabled'],
                 'ready': is_task_ready(task_name),
-                'classes': config['classes']
+                'classes': config['classes'],
+                'warnings': config.get('warnings', [])
             })
         except Exception as e:
-            logger.error(f"Error loading task {task_name}: {e}")
+            logger.error("Error loading task {task_name}: {error}", task_name=task_name, error=str(e))
             
     return {"tasks": tasks}
 
@@ -352,7 +392,17 @@ async def upload_fmri(
             content = await file.read()
             f.write(content)
         
-        logger.info(f"File uploaded for task '{task}': {upload_path} (Job ID: {job_id})")
+        # Validate NIfTI file before processing
+        from api.validators import validate_nifti_upload
+        try:
+            validate_nifti_upload(upload_path)
+        except ValueError as e:
+            # Clean up the uploaded file
+            upload_path.unlink(missing_ok=True)
+            raise HTTPException(status_code=422, detail=str(e))
+        
+        logger.info("File uploaded for task '{task}': {path} (Job ID: {job_id})", 
+                    task=task, path=str(upload_path), job_id=job_id)
         
         # Initialize job status
         job_status[job_id] = {
@@ -474,6 +524,10 @@ async def process_fmri(job_id: str, file_path: str, task: str = 'schizophrenia_f
         file_path: Path to uploaded NIfTI file
         task: Task identifier
     """
+    import numpy as np
+    
+    preprocessing_start = time.perf_counter()
+    
     try:
         # Load task-specific components
         try:
@@ -497,6 +551,9 @@ async def process_fmri(job_id: str, file_path: str, task: str = 'schizophrenia_f
             'message': f'Starting {task_config["name"]} preprocessing...'
         })
         
+        # Log preprocessing started
+        logger.info("preprocessing_started", job_id=job_id, task=task, file_path=file_path)
+        
         # Step 1: Validate file
         is_valid, validation_msg = validate_bids_structure(file_path)
         if not is_valid:
@@ -515,18 +572,28 @@ async def process_fmri(job_id: str, file_path: str, task: str = 'schizophrenia_f
         fc_features = preproc_result['fc_features']
         fc_matrix = preproc_result['fc_matrix_full']
         
+        # Log preprocessing completed
+        preprocessing_duration = (time.perf_counter() - preprocessing_start) * 1000
+        logger.info(
+            "preprocessing_completed",
+            job_id=job_id,
+            task=task,
+            duration_ms=round(preprocessing_duration, 2)
+        )
+        
         job_status[job_id].update({
             'progress': 0.6,
             'message': 'Preprocessing complete, running ML inference...'
         })
         
         # Step 3: Model inference (task-specific)
+        inference_start = time.perf_counter()
+        
         if model is not None:
             prediction = model.predict(fc_features)
         else:
             # Mock prediction for testing
-            import numpy as np
-            logger.warning(f"Using mock inference for {task} - no trained model")
+            logger.warning("Using mock inference for {task} - no trained model", task=task)
             mock_probs = np.random.dirichlet([1, 1])  # Binary
             classes = task_config['classes']
             prediction = {
@@ -538,6 +605,23 @@ async def process_fmri(job_id: str, file_path: str, task: str = 'schizophrenia_f
                 },
                 'confidence': float(np.max(mock_probs))
             }
+        
+        # Log inference completed
+        inference_duration = (time.perf_counter() - inference_start) * 1000
+        model_version = task_config.get('model_config', {}).get('model_label', 'unknown')
+        logger.info(
+            "inference_completed",
+            job_id=job_id,
+            task=task,
+            predicted_class=prediction['predicted_class'],
+            predicted_label=prediction['predicted_label'],
+            confidence=prediction['confidence'],
+            model_version=model_version,
+            duration_ms=round(inference_duration, 2)
+        )
+        
+        # Record confidence metric for Prometheus
+        inference_confidence.observe(prediction['confidence'])
         
         job_status[job_id].update({
             'progress': 0.8,
@@ -554,7 +638,7 @@ async def process_fmri(job_id: str, file_path: str, task: str = 'schizophrenia_f
                 use_shap=True             # Enable SHAP
             )
         else:
-            logger.warning(f"No explainer available for {task}")
+            logger.warning("No explainer available for {task}", task=task)
             interpretation = {
                 'detected_patterns': {task_config['classes'][1]: []},
                 'risk_scores': {task_config['classes'][0]: 0.5, task_config['classes'][1]: 0.5},
@@ -589,7 +673,8 @@ async def process_fmri(job_id: str, file_path: str, task: str = 'schizophrenia_f
             'prediction': prediction,
             'clinical_interpretation': clinical_interp,
             'fc_matrix': fc_matrix.tolist(),  # For visualization
-            'preprocessing_metadata': preproc_result['metadata']
+            'preprocessing_metadata': preproc_result['metadata'],
+            'warnings': task_config.get('warnings', [])
         }
         
         # Save results to file
@@ -610,10 +695,29 @@ async def process_fmri(job_id: str, file_path: str, task: str = 'schizophrenia_f
             }
         })
         
-        logger.info(f"Job {job_id} completed successfully")
+        logger.info("Job {job_id} completed successfully", job_id=job_id)
     
     except Exception as e:
-        logger.error(f"Job {job_id} failed: {e}")
+        tb = traceback.format_exc()
+        # Determine which phase failed based on progress
+        job_progress = job_status.get(job_id, {}).get('progress', 0)
+        if job_progress < 0.5:
+            logger.error(
+                "preprocessing_failed",
+                job_id=job_id,
+                task=task,
+                error=str(e),
+                traceback=tb
+            )
+        else:
+            logger.error(
+                "inference_failed",
+                job_id=job_id,
+                task=task,
+                error=str(e),
+                traceback=tb
+            )
+        
         job_status[job_id].update({
             'status': 'failed',
             'progress': 0.0,

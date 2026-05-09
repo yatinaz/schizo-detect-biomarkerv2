@@ -28,6 +28,13 @@ tqdm==4.66.1
 pyyaml==6.0.1
 python-dotenv==1.0.0
 
+# Structured logging
+structlog==23.2.0
+
+# Prometheus metrics
+prometheus-fastapi-instrumentator==5.10.0
+prometheus-client==0.19.0
+
 # Visualization (for notebooks/debugging)
 matplotlib==3.7.2
 seaborn==0.12.2

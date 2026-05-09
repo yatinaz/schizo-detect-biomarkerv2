@@ -52,9 +52,6 @@ if hasattr(sys.stdout, 'reconfigure'):
 if hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-PROJECT_ROOT = Path(__file__).parent.parent.parent.parent.parent
-sys.path.insert(0, str(PROJECT_ROOT))
-
 import torch
 
 device   = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -253,6 +250,23 @@ def load_multimodal_features(force: bool = False):
     fc_mask    : boolean mask for FC feature selection
     sites      : list[str]
     """
+    # ⚠️ DATA PARADIGM MISMATCH WARNING
+    # ================================
+    # The HC subjects (ds005892) were scanned during a task-fMRI paradigm,
+    # while the PD subjects (ds004392) were scanned during resting-state.
+    # This paradigm mismatch can inflate apparent accuracy as the model may
+    # learn task vs rest differences rather than disease-related signals.
+    #
+    # CORRECT FIX: Obtain HC subjects from a resting-state dataset that matches
+    # the PD cohort's acquisition parameters (scanner, TR, etc.). Consider:
+    # - PPMI (Parkinson's Progression Markers Initiative) - recommended
+    # - HCP (Human Connectome Project) - young adults, age mismatch
+    # - Any resting-state dataset with both HC and PD subjects
+    #
+    # Current workaround: ComBat harmonization helps but does not fully
+    # address the fundamental domain shift. Results should be treated as
+    # preliminary pending proper resting-state HC data.
+    
     T1W_CACHE.mkdir(parents=True, exist_ok=True)
     extractor = T1wSubcorticalExtractor(cache_dir=T1W_CACHE)
 

@@ -19,6 +19,9 @@ Checkpoint format for sklearn backend:
     'metrics':       dict,
     'timestamp':     str,
     'experiment':    str,
+    'git_commit':    str,            # git commit hash that produced this checkpoint
+    'dataset_fingerprint': str,      # MD5 of sorted subject IDs used in training
+    'training_timestamp': str,       # ISO 8601 UTC timestamp when training completed
   }
 """
 
