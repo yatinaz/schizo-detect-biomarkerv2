@@ -846,19 +846,34 @@ class V5MultisiteExperiment:
             print(f'  True HC     {agg_cm[0,0]:5d}    {agg_cm[0,1]:5d}')
             print(f'  True SZ     {agg_cm[1,0]:5d}    {agg_cm[1,1]:5d}')
 
-        # Pick best model
-        best_tag      = max(ALL_TAGS, key=lambda t: np.mean(agg[t]['auc']))
+        # Pick best model by balanced accuracy (mean of HC and SZ recall).
+        # Raw AUC selects XGBoost/LGBM which collapse SZ recall to near-zero
+        # by predicting HC almost always — high AUC from well-ranked probs
+        # but clinically useless. Balanced accuracy penalises that behaviour.
+        def balanced_acc(tag):
+            return (np.mean(agg[tag]['hc_rec']) + np.mean(agg[tag]['sz_rec'])) / 2
+
+        best_tag      = max(ALL_TAGS, key=balanced_acc)
         best_mean_auc = float(np.mean(agg[best_tag]['auc']))
         best_mean_acc = float(np.mean(agg[best_tag]['acc']))
+        best_bal_acc  = float(balanced_acc(best_tag))
 
-        print(f'\n  Best model: {best_tag.upper()} (mean AUC={best_mean_auc:.3f})')
+        print(f'\n  Best model: {best_tag.upper()} '
+              f'(balanced_acc={best_bal_acc:.3f}, AUC={best_mean_auc:.3f}, '
+              f'HC-rec={np.mean(agg[best_tag]["hc_rec"]):.3f}, '
+              f'SZ-rec={np.mean(agg[best_tag]["sz_rec"]):.3f})')
 
         if best_mean_acc < majority_baseline:
             print(f'\n  WARNING: {best_tag.upper()} accuracy {best_mean_acc:.3f} '
                   f'still below majority baseline {majority_baseline:.3f}.')
 
         # ── Save best fold model ───────────────────────────────────────────
-        best_fold_i = int(np.argmax(agg[best_tag]['auc']))
+        # Save the fold with the best balanced accuracy for the chosen model
+        best_fold_i = int(np.argmax([
+            (agg['hc_rec'][i] + agg['sz_rec'][i]) / 2
+            for agg in [agg[best_tag]]
+            for i in range(N_FOLDS)
+        ]))
         best_fold   = fold_results[best_fold_i]
 
         print(f'\nStep 6: Saving best fold ({best_fold_i+1}) model...')
@@ -898,6 +913,7 @@ class V5MultisiteExperiment:
             'best_fold':         best_fold_i,
             'mean_acc':          best_mean_acc,
             'mean_auc':          best_mean_auc,
+            'mean_balanced_acc': best_bal_acc,
             'majority_baseline': majority_baseline,
             'n_subjects':        n_subj,
             'cv_summary':        cv_summary,

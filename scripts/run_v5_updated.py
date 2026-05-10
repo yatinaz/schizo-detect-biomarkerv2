@@ -49,7 +49,7 @@ from src.train.experiments.schizophrenia_fmri.v5_multisite import V5MultisiteExp
 config = {
     'dataset_configs':  DATASET_CONFIGS,
     'cache_dir':        str(NEW_CACHE),
-    'force_preprocess': True,   # reprocess with Fisher-Z + GSR
+    'force_preprocess': False,   # cache already built — load it
 }
 
 experiment = V5MultisiteExperiment(config)
